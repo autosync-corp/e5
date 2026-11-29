@@ -97,6 +97,9 @@ const phoneIcon = PHONE_BLACK_ICON;
           </span>
         ))}
       </span>
+      <span class="ft-affirm">
+        Affirm financing subject to eligibility. <a href="https://www.affirm.com/disclosures" target="_blank" rel="noopener">See lending terms</a>.
+      </span>
       <span class="ft-copy">&copy; {year} COPYRIGHT E5 WHEELS, LLC</span>
     </div>
   </div>
@@ -250,6 +253,37 @@ const phoneIcon = PHONE_BLACK_ICON;
   align-items: center;
   min-height: 44px;
   font-size: 12px;
+}
+
+.ft-affirm {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #141414;
+  text-align: center;
+}
+
+.ft-affirm a {
+  color: #141414;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ft-affirm a:hover,
+.ft-affirm a:focus-visible {
+  color: var(--color-e5-red);
+}
+
+.ft-affirm a:focus-visible {
+  outline: 2px solid #141414;
+  outline-offset: 2px;
 }
 
 .ft-contact {
@@ -487,6 +521,10 @@ const phoneIcon = PHONE_BLACK_ICON;
 
   .legal .ft-legal {
     min-height: 44px;
+  }
+
+  .ft-affirm {
+    flex-basis: 100%;
   }
 
   .ft-copy {
