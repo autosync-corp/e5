@@ -190,8 +190,8 @@ try {
 
   const dash = await fetch(`${BASE}/portal`, { headers: { cookie: `e5_portal=${cookieValue}` } });
   const dashHtml = await dash.text();
-  assert('dashboard lists sales as open', /Sales &amp; Prospects<\/strong><span[^>]*>Open<\/span>/.test(dashHtml));
-  assert('dashboard sales summary is plain English', dashHtml.includes('New prospects, pipelines, and lead sources. View only.') && !dashHtml.includes('GoHighLevel') && !dashHtml.includes('GHL'));
+  assert('dashboard lists sales', dashHtml.includes('data-tile="sales"') && dashHtml.includes('Sales &amp; Prospects'));
+  assert('dashboard sales summary is plain English', dashHtml.includes('View only') && !dashHtml.includes('GoHighLevel') && !dashHtml.includes('GHL'));
 
   const hostHeaders = { cookie: `e5_portal=${cookieValue}`, 'x-forwarded-host': 'portal.e5wheels.com' };
   const hostPage = await fetch(`${BASE}/sales`, { headers: hostHeaders });
@@ -236,7 +236,7 @@ try {
 
   const galleries = await fetch(`${BASE}/portal/galleries`, { headers: { cookie: `e5_portal=${cookieValue}` } });
   const galleriesHtml = await galleries.text();
-  assert('galleries editor is live', galleries.status === 200 && galleriesHtml.includes('Galleries') && galleriesHtml.includes('Save changes') && !galleriesHtml.includes('Coming soon'));
+  assert('galleries editor is live', galleries.status === 200 && galleriesHtml.includes('Galleries') && galleriesHtml.includes('Save order') && !galleriesHtml.includes('Coming soon'));
 } finally {
   child.kill('SIGTERM');
 }

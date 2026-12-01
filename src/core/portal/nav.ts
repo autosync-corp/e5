@@ -718,6 +718,23 @@ export function bustSiteNavCache(): void {
   delete navMem.__e5SiteNav;
 }
 
+export async function peekSiteNav(): Promise<{ nav: SiteNav; source: 'redis' | 'seed' }> {
+  const cached = navMem.__e5SiteNav;
+  if (cached && Date.now() - cached.ts < NAV_TTL_MS) {
+    return { nav: cached.nav, source: cached.source };
+  }
+  const seed = seedSiteNav();
+  const redis = portalRedis();
+  if (!redis) return { nav: seed, source: 'seed' };
+  try {
+    const parsed = parseNavDoc(await redis.get<unknown>(NAV_REDIS_KEY));
+    if (parsed) return { nav: parsed, source: 'redis' };
+    return { nav: seed, source: 'seed' };
+  } catch {
+    return { nav: seed, source: 'seed' };
+  }
+}
+
 export async function loadSiteNav(): Promise<{ nav: SiteNav; source: 'redis' | 'seed' }> {
   const cached = navMem.__e5SiteNav;
   if (cached && Date.now() - cached.ts < NAV_TTL_MS) {

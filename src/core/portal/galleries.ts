@@ -524,6 +524,33 @@ export async function loadGalleryBySlug(slug: string): Promise<CorvetteGalleryIt
   return projectGalleryForPublic(found);
 }
 
+export function galleryPhotoCount(item: GalleryRecord): number {
+  if (item.media?.length) return item.media.filter((entry) => entry.type === 'image').length;
+  if (item.images?.length) return item.images.length;
+  return 0;
+}
+
+export async function loadPortalGalleryStats(): Promise<{
+  visible: number;
+  hidden: number;
+  photos: number;
+  source: 'redis' | 'catalog';
+}> {
+  const catalog = await loadGalleryCatalog();
+  const overlay = await loadOverlay();
+  const ordered = applyOverlay(catalog, overlay);
+  let visible = 0;
+  let hidden = 0;
+  let photos = 0;
+  for (const item of ordered) {
+    if (!item.galleryId) continue;
+    if (item.hidden) hidden += 1;
+    else visible += 1;
+    photos += galleryPhotoCount(item);
+  }
+  return { visible, hidden, photos, source: overlay ? 'redis' : 'catalog' };
+}
+
 export async function loadPortalGalleries(): Promise<{ items: PortalGalleryRow[]; source: 'redis' | 'catalog' }> {
   const catalog = await loadGalleryCatalog();
   const overlay = await loadOverlay();

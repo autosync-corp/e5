@@ -18,6 +18,20 @@ import {
   setSessionCookie,
   verifyPortalPassword,
 } from '@/core/portal/auth.ts';
+import {
+  SPEEDO_START,
+  SPEEDO_SWEEP,
+  arcPath,
+  clampPct,
+  clsGaugePct,
+  lcpGaugePct,
+  loadPortalDashboard,
+  polar,
+  speedoDeg,
+  type CountSplit,
+  type PortalDashboard,
+} from '@/core/portal/dashboard.ts';
+import { parseCorvetteDays } from '@/core/stats/vehicles.ts';
 
 const loginAction = portalHref(Astro.request, '/login');
 const configError = portalConfigError();
@@ -56,62 +70,671 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const cards = PORTAL_SECTIONS.filter((s) => s.slug !== 'dashboard').map((card) => ({
-  ...card,
-  href: portalHref(Astro.request, card.path),
-}));
 const userName = user?.username || '';
+const hrefFor = (slug: string) => {
+  const section = PORTAL_SECTIONS.find((item) => item.slug === slug);
+  return portalHref(Astro.request, section?.path || '/');
+};
+
+let dashboard: PortalDashboard | null = null;
+if (user) {
+  try {
+    dashboard = await loadPortalDashboard({
+      corvetteDays: parseCorvetteDays(Astro.url.searchParams.get('cv')),
+    });
+  } catch {
+    dashboard = null;
+  }
+}
+
+const CX = 110;
+const CY = 108;
+const SPEEDO_TICKS = Array.from({ length: 11 }, (_, i) => {
+  const value = i * 10;
+  const deg = speedoDeg(value);
+  const major = i % 5 === 0;
+  return {
+    value,
+    major,
+    labeled: value === 50,
+    a: polar(CX, CY, major ? 74 : 78, deg),
+    b: polar(CX, CY, 86, deg),
+    label: polar(CX, CY, 54, deg),
+  };
+});
+const TRACK = arcPath(CX, CY, 80, SPEEDO_START, SPEEDO_START + SPEEDO_SWEEP);
+const REDLINE = arcPath(CX, CY, 80, speedoDeg(85), SPEEDO_START + SPEEDO_SWEEP);
+
+function needlePoints(value: number | null): string {
+  const deg = speedoDeg(value ?? 0);
+  const tip = polar(CX, CY, 70, deg);
+  const left = polar(CX, CY, 10, deg - 12);
+  const right = polar(CX, CY, 10, deg + 12);
+  return `${tip.x.toFixed(1)},${tip.y.toFixed(1)} ${left.x.toFixed(1)},${left.y.toFixed(1)} ${right.x.toFixed(1)},${right.y.toFixed(1)}`;
+}
+
+function donutDash(visible: number, total: number, r = 36) {
+  const c = 2 * Math.PI * r;
+  const pct = total ? visible / total : 0;
+  return { c: c.toFixed(2), dash: (pct * c).toFixed(2), gap: c.toFixed(2) };
+}
+
+function barWidth(split: CountSplit): string {
+  if (!split.total) return '0%';
+  return `${clampPct((split.visible / split.total) * 100)}%`;
+}
+
+const d = dashboard;
+const cvHref = (days: 7 | 30) => {
+  const path = portalHref(Astro.request, '/');
+  return `${path}${path.includes('?') ? '&' : '?'}cv=${days}`;
+};
+const slidesDonut = d ? donutDash(d.slides.visible, d.slides.total) : null;
+const galleryDonut = d ? donutDash(d.galleries.visible, d.galleries.total) : null;
+const blogDonut = d ? donutDash(d.blog.published, d.blog.total) : null;
+const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash(Math.round(d.sales.winRate * 100), 100) : null;
 ---
 
 {!user && <PortalLogin error={error} action={loginAction} disabled={Boolean(configError)} />}
 
-{user && (
+{user && !d && (
   <PortalLayout title="E5 Client Portal" userName={userName}>
     <h1>Dashboard</h1>
     <p class="lead">
-      Manage site content from here. Later sections publish live on save — no drafts, no redeploy.
-      Wheel prices stay on the AutoSync platform and are not editable in this portal.
+      Summaries from each portal section. Wheel prices stay on the AutoSync platform and are not editable in this portal.
     </p>
-    <div class="cards">
-      {cards.map((card) => (
-        <a class="card" href={card.href}>
-          <strong>{card.label}</strong>
-          <span>{card.ready ? 'Open' : 'Coming soon'}</span>
-          <p>{card.summary}</p>
-        </a>
-      ))}
-    </div>
+    <p role="status">Couldn't load dashboard summaries right now. Use the nav to open a section.</p>
   </PortalLayout>
 )}
 
+{user && d && (
+  <PortalLayout title="E5 Client Portal" userName={userName}>
+    <h1>Dashboard</h1>
+    <p class="lead">
+      Summaries from each portal section. Wheel prices stay on the AutoSync platform and are not editable in this portal.
+    </p>
+
+    <section class="cluster" data-cluster aria-label="Portal instruments">
+      <header class="cluster-head">
+        <p class="cluster-kicker">Instruments</p>
+        <p class="cluster-note">Live counts from the same sources as each section. Open a gauge to edit or inspect.</p>
+      </header>
+
+      <section
+        class="tile tile-span"
+        data-tile="corvettes"
+        data-cv-days={d.corvettes.days}
+        data-cv-count={d.corvettes.rows.length}
+        data-cv-has={d.corvettes.hasData ? '1' : '0'}
+        aria-label="Top Corvettes"
+      >
+        <div class="tile-head">
+          <strong>Top Corvettes</strong>
+          <span class="cv-period">
+            Last
+            <a href={cvHref(7)} class:list={[d.corvettes.days === 7 && 'on']} aria-current={d.corvettes.days === 7 ? 'page' : undefined}>7 days</a>
+            <a href={cvHref(30)} class:list={[d.corvettes.days === 30 && 'on']} aria-current={d.corvettes.days === 30 ? 'page' : undefined}>30 days</a>
+          </span>
+        </div>
+        {d.corvettes.hasData ? (
+          <ol class="cv-list">
+            {d.corvettes.rows.map((row) => {
+              const share = donutDash(Math.round(row.sharePct), 100, 16);
+              return (
+                <li data-cv-id={row.id} data-cv-lookups={row.lookups} data-cv-searches={row.searches}>
+                  {row.thumbUrl ? (
+                    <img
+                      src={row.thumbUrl}
+                      alt=""
+                      width="96"
+                      height="54"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="cv-ph" aria-hidden="true">{row.generation}</span>
+                  )}
+                  <div class="cv-meta">
+                    <strong>{row.label}</strong>
+                    <small>{row.yearRange}</small>
+                    <span class="cv-counts">Lookups {row.lookups} · Searches {row.searches}</span>
+                    <span class="bar" aria-hidden="true"><i style={`width:${clampPct(row.sharePct)}%`} /></span>
+                  </div>
+                  <figure class="cv-share">
+                    <svg viewBox="0 0 40 40" role="img" aria-label={`${row.sharePct}% of lookups and searches`}>
+                      <circle class="ring-track" cx="20" cy="20" r="16" />
+                      <circle
+                        class="ring-value red"
+                        cx="20"
+                        cy="20"
+                        r="16"
+                        stroke-dasharray={`${share.dash} ${share.gap}`}
+                        stroke-dashoffset={String(Number(share.c) * 0.25)}
+                      />
+                      <text class="hub-num" x="20" y="22">{Math.round(row.sharePct)}</text>
+                    </svg>
+                  </figure>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div class="empty" role="status">
+            <strong>Collecting data since {d.corvettes.sinceLabel}</strong>
+            <p>
+              Lookups are counted when a visitor picks a Corvette in the shop selector. Searches are counted on generation trim pages and shop fitment URLs. No counts are shown until those events arrive.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <div class="cluster-grid">
+        <a class="tile tile-wide" data-tile="performance" href={hrefFor('performance')}>
+          <div class="tile-head">
+            <strong>Site Performance</strong>
+            <span>Lab · {d.performance.latestLabel}</span>
+          </div>
+          <div class="speedo-row">
+            <figure class="speedo">
+              <svg viewBox="0 0 220 168" role="img" aria-label={`Mobile score ${d.performance.mobileScore ?? 'unavailable'} out of 100`}>
+                <path class="track" d={TRACK} />
+                <path class="redline" d={REDLINE} />
+                <path class="value" d={arcPath(CX, CY, 80, SPEEDO_START, speedoDeg(d.performance.mobileScore ?? 0))} />
+                {SPEEDO_TICKS.map((tick) => (
+                  <g>
+                    <line x1={tick.a.x} y1={tick.a.y} x2={tick.b.x} y2={tick.b.y} class:list={['tick', tick.major && 'major']} />
+                    {tick.labeled && (
+                      <text x={tick.label.x} y={tick.label.y} class="tick-label">{tick.value}</text>
+                    )}
+                  </g>
+                ))}
+                <polygon class="needle" points={needlePoints(d.performance.mobileScore)} />
+                <circle class="hub" cx={CX} cy={CY} r="7" />
+                <text class="digital" x={CX} y="154">{d.performance.mobileScore ?? '—'}</text>
+              </svg>
+              <figcaption>
+                <em>Mobile</em>
+                <small class:list={[d.performance.mobileDirection]}>{d.performance.mobileDeltaLabel} vs {d.performance.baselineLabel}</small>
+              </figcaption>
+            </figure>
+            <figure class="speedo">
+              <svg viewBox="0 0 220 168" role="img" aria-label={`Desktop score ${d.performance.desktopScore ?? 'unavailable'} out of 100`}>
+                <path class="track" d={TRACK} />
+                <path class="redline" d={REDLINE} />
+                <path class="value" d={arcPath(CX, CY, 80, SPEEDO_START, speedoDeg(d.performance.desktopScore ?? 0))} />
+                {SPEEDO_TICKS.map((tick) => (
+                  <g>
+                    <line x1={tick.a.x} y1={tick.a.y} x2={tick.b.x} y2={tick.b.y} class:list={['tick', tick.major && 'major']} />
+                    {tick.labeled && (
+                      <text x={tick.label.x} y={tick.label.y} class="tick-label">{tick.value}</text>
+                    )}
+                  </g>
+                ))}
+                <polygon class="needle" points={needlePoints(d.performance.desktopScore)} />
+                <circle class="hub" cx={CX} cy={CY} r="7" />
+                <text class="digital" x={CX} y="154">{d.performance.desktopScore ?? '—'}</text>
+              </svg>
+              <figcaption>
+                <em>Desktop</em>
+                <small class:list={[d.performance.desktopDirection]}>{d.performance.desktopDeltaLabel} vs {d.performance.baselineLabel}</small>
+              </figcaption>
+            </figure>
+          </div>
+          <ul class="minis" aria-label="LCP and CLS">
+            <li>
+              <svg viewBox="0 0 64 40" aria-hidden="true">
+                <path class="track" d={arcPath(32, 34, 22, SPEEDO_START, SPEEDO_START + SPEEDO_SWEEP)} />
+                <path class="value" d={arcPath(32, 34, 22, SPEEDO_START, speedoDeg(lcpGaugePct(d.performance.mobileLcp)))} />
+              </svg>
+              <div>
+                <em>LCP mobile</em>
+                <strong>{d.performance.mobileLcpLabel}</strong>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 64 40" aria-hidden="true">
+                <path class="track" d={arcPath(32, 34, 22, SPEEDO_START, SPEEDO_START + SPEEDO_SWEEP)} />
+                <path class="value" d={arcPath(32, 34, 22, SPEEDO_START, speedoDeg(clsGaugePct(d.performance.mobileCls)))} />
+              </svg>
+              <div>
+                <em>CLS mobile</em>
+                <strong>{d.performance.mobileClsLabel}</strong>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 64 40" aria-hidden="true">
+                <path class="track" d={arcPath(32, 34, 22, SPEEDO_START, SPEEDO_START + SPEEDO_SWEEP)} />
+                <path class="value" d={arcPath(32, 34, 22, SPEEDO_START, speedoDeg(lcpGaugePct(d.performance.desktopLcp)))} />
+              </svg>
+              <div>
+                <em>LCP desktop</em>
+                <strong>{d.performance.desktopLcpLabel}</strong>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 64 40" aria-hidden="true">
+                <path class="track" d={arcPath(32, 34, 22, SPEEDO_START, SPEEDO_START + SPEEDO_SWEEP)} />
+                <path class="value" d={arcPath(32, 34, 22, SPEEDO_START, speedoDeg(clsGaugePct(d.performance.desktopCls)))} />
+              </svg>
+              <div>
+                <em>CLS desktop</em>
+                <strong>{d.performance.desktopClsLabel}</strong>
+              </div>
+            </li>
+          </ul>
+        </a>
+
+        <a
+          class="tile"
+          data-tile="sales"
+          data-sales-status={d.sales.status}
+          href={hrefFor('sales')}
+        >
+          <div class="tile-head">
+            <strong>Sales &amp; Prospects</strong>
+            <span>Last 30 days · View only</span>
+          </div>
+          {d.sales.status === 'ok' ? (
+            <div class="sales-ok">
+              <div class="totals">
+                <p><em>New prospects</em><strong>{d.sales.newContacts}</strong></p>
+                <p><em>Open</em><strong>{d.sales.openCount}</strong><small>{d.sales.openValueLabel}</small></p>
+                <p><em>Won</em><strong>{d.sales.wonCount}</strong><small>{d.sales.wonValueLabel}</small></p>
+              </div>
+              <figure class="donut">
+                <svg viewBox="0 0 88 88" role="img" aria-label={`Win rate ${d.sales.winRateLabel}`}>
+                  <circle class="ring-track" cx="44" cy="44" r="36" />
+                  {winDonut && (
+                    <circle
+                      class="ring-value red"
+                      cx="44"
+                      cy="44"
+                      r="36"
+                      stroke-dasharray={`${winDonut.dash} ${winDonut.gap}`}
+                      stroke-dashoffset={String(Number(winDonut.c) * 0.25)}
+                    />
+                  )}
+                  <text class="hub-num" x="44" y="42">{d.sales.winRateLabel}</text>
+                  <text class="hub-cap" x="44" y="56">Win rate</text>
+                </svg>
+              </figure>
+            </div>
+          ) : (
+            <div class={`empty ${d.sales.status}`} role="status">
+              <strong>{d.sales.status === 'not-connected' ? 'Not connected' : "Couldn't load"}</strong>
+              <p>
+                {d.sales.status === 'not-connected'
+                  ? 'The CRM is not linked on this environment. No sales numbers are shown.'
+                  : 'Sales data could not be loaded right now. Open the section to retry.'}
+              </p>
+            </div>
+          )}
+        </a>
+
+        <a class="tile" data-tile="slides" data-slides-visible={d.slides.visible} data-slides-hidden={d.slides.hidden} href={hrefFor('slides')}>
+          <div class="tile-head">
+            <strong>Homepage Slides</strong>
+            <span>{d.slides.source === 'redis' ? 'Saved on site' : 'Site defaults'}</span>
+          </div>
+          <div class="donut-row">
+            <figure class="donut">
+              <svg viewBox="0 0 88 88" role="img" aria-label={`${d.slides.visible} active, ${d.slides.hidden} hidden, ${d.slides.total} total slides`}>
+                <circle class="ring-track" cx="44" cy="44" r="36" />
+                {slidesDonut && (
+                  <circle
+                    class="ring-value"
+                    cx="44"
+                    cy="44"
+                    r="36"
+                    stroke-dasharray={`${slidesDonut.dash} ${slidesDonut.gap}`}
+                    stroke-dashoffset={String(Number(slidesDonut.c) * 0.25)}
+                  />
+                )}
+                <text class="hub-num" x="44" y="42">{d.slides.total}</text>
+                <text class="hub-cap" x="44" y="56">Total</text>
+              </svg>
+            </figure>
+            <ul class="stats">
+              <li><em>Active</em><strong>{d.slides.visible}</strong></li>
+              <li><em>Hidden</em><strong>{d.slides.hidden}</strong></li>
+            </ul>
+          </div>
+        </a>
+
+        <a class="tile" data-tile="galleries" href={hrefFor('galleries')}>
+          <div class="tile-head">
+            <strong>Galleries</strong>
+            <span>{d.galleries.error ? 'Unavailable' : d.galleries.source === 'redis' ? 'Live overlay' : 'Catalog order'}</span>
+          </div>
+          {d.galleries.error ? (
+            <div class="empty error" role="status">
+              <strong>Couldn't load</strong>
+              <p>Gallery counts are unavailable right now. Open the section to retry.</p>
+            </div>
+          ) : (
+            <div class="donut-row">
+              <figure class="donut">
+                <svg viewBox="0 0 88 88" role="img" aria-label={`${d.galleries.visible} visible, ${d.galleries.hidden} hidden, ${d.galleries.photos} photos`}>
+                  <circle class="ring-track" cx="44" cy="44" r="36" />
+                  {galleryDonut && (
+                    <circle
+                      class="ring-value"
+                      cx="44"
+                      cy="44"
+                      r="36"
+                      stroke-dasharray={`${galleryDonut.dash} ${galleryDonut.gap}`}
+                      stroke-dashoffset={String(Number(galleryDonut.c) * 0.25)}
+                    />
+                  )}
+                  <text class="hub-num" x="44" y="42">{d.galleries.visible}</text>
+                  <text class="hub-cap" x="44" y="56">Visible</text>
+                </svg>
+              </figure>
+              <ul class="stats">
+                <li><em>Hidden</em><strong>{d.galleries.hidden}</strong></li>
+                <li><em>Photos</em><strong>{d.galleries.photos}</strong></li>
+              </ul>
+            </div>
+          )}
+        </a>
+
+        <a class="tile" data-tile="blog" href={hrefFor('blog')}>
+          <div class="tile-head">
+            <strong>Blog Posts</strong>
+            <span>{d.blog.lastUpdatedLabel ? `Updated ${d.blog.lastUpdatedLabel}` : 'No posts yet'}</span>
+          </div>
+          <div class="donut-row">
+            <figure class="donut">
+              <svg viewBox="0 0 88 88" role="img" aria-label={`${d.blog.published} published, ${d.blog.hidden} hidden`}>
+                <circle class="ring-track" cx="44" cy="44" r="36" />
+                {blogDonut && (
+                  <circle
+                    class="ring-value"
+                    cx="44"
+                    cy="44"
+                    r="36"
+                    stroke-dasharray={`${blogDonut.dash} ${blogDonut.gap}`}
+                    stroke-dashoffset={String(Number(blogDonut.c) * 0.25)}
+                  />
+                )}
+                <text class="hub-num" x="44" y="42">{d.blog.published}</text>
+                <text class="hub-cap" x="44" y="56">Live</text>
+              </svg>
+            </figure>
+            <ul class="stats">
+              <li><em>Published</em><strong>{d.blog.published}</strong></li>
+              <li><em>Hidden</em><strong>{d.blog.hidden}</strong></li>
+            </ul>
+          </div>
+        </a>
+
+        <a class="tile" data-tile="links" href={hrefFor('links')}>
+          <div class="tile-head">
+            <strong>Header &amp; Footer Links</strong>
+            <span>{d.nav.source === 'redis' ? 'Saved on site' : 'Site defaults'}</span>
+          </div>
+          <ul class="bars">
+            <li>
+              <span>Header items <b>{d.nav.header.visible}</b> / {d.nav.header.total}</span>
+              <span class="bar" aria-hidden="true"><i style={`width:${barWidth(d.nav.header)}`} /></span>
+            </li>
+            <li>
+              <span>Menu links <b>{d.nav.children.visible}</b> / {d.nav.children.total}</span>
+              <span class="bar" aria-hidden="true"><i style={`width:${barWidth(d.nav.children)}`} /></span>
+            </li>
+            <li>
+              <span>Footer links <b>{d.nav.footer.visible}</b> / {d.nav.footer.total}</span>
+              <span class="bar" aria-hidden="true"><i style={`width:${barWidth(d.nav.footer)}`} /></span>
+            </li>
+            <li>
+              <span>Social <b>{d.nav.socials.visible}</b> / {d.nav.socials.total}</span>
+              <span class="bar" aria-hidden="true"><i style={`width:${barWidth(d.nav.socials)}`} /></span>
+            </li>
+            <li>
+              <span>Legal <b>{d.nav.legal.visible}</b> / {d.nav.legal.total}</span>
+              <span class="bar" aria-hidden="true"><i style={`width:${barWidth(d.nav.legal)}`} /></span>
+            </li>
+          </ul>
+        </a>
+      </div>
+    </section>
+  </PortalLayout>
+)}
 <style>
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
+  .cluster {
+    --e5-red: #d31d25;
+    --e5-black: #141414;
+    color: #fff;
+    background:
+      radial-gradient(1200px 420px at 50% -8%, rgba(211, 29, 37, 0.16), transparent 52%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+      #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 18px 16px 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.28);
   }
-  .card {
+  .cluster-head { margin-bottom: 16px; }
+  .cluster-kicker {
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--e5-red);
+    margin-bottom: 4px;
+  }
+  .cluster-note { color: #b5b5b5; font-size: 14px; line-height: 1.4; max-width: 40rem; }
+  .cluster-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .tile {
     display: block;
     text-decoration: none;
-    border: 1px solid #d9d9d9;
+    color: inherit;
+    background: linear-gradient(180deg, #1c1c1c 0%, #141414 100%);
+    border: 1px solid #2e2e2e;
     border-radius: 6px;
-    padding: 20px 18px;
-    min-height: 140px;
+    padding: 16px 14px 14px;
+    min-height: 168px;
   }
-  .card:hover { border-color: #141414; }
-  .card strong {
-    display: block;
+  .tile:hover, .tile:focus-visible { border-color: var(--e5-red); }
+  .tile-wide { min-height: 0; }
+  .tile-span { grid-column: 1 / -1; min-height: 0; margin-bottom: 12px; }
+  .tile-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
+  .tile-head strong {
     font-family: 'Franklin Gothic Demi', sans-serif;
     letter-spacing: 0.04em;
-    margin-bottom: 6px;
+    font-size: 15px;
   }
-  .card span {
-    display: inline-block;
+  .tile-head span {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8d8d8d;
+    text-align: right;
+  }
+  .speedo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .speedo { margin: 0; text-align: center; }
+  .speedo svg, .donut svg, .minis svg { display: block; width: 100%; height: auto; }
+  .speedo svg { max-height: 180px; }
+  .track, .ring-track {
+    fill: none;
+    stroke: #2c2c2c;
+    stroke-width: 10;
+    stroke-linecap: round;
+  }
+  .ring-track, .ring-value { stroke-width: 8; }
+  .value {
+    fill: none;
+    stroke: #f3f3f3;
+    stroke-width: 10;
+    stroke-linecap: round;
+  }
+  .redline {
+    fill: none;
+    stroke: var(--e5-red);
+    stroke-width: 10;
+    stroke-linecap: round;
+  }
+  .tick { stroke: #6a6a6a; stroke-width: 1.5; }
+  .tick.major { stroke: #d0d0d0; stroke-width: 2; }
+  .tick-label {
+    fill: #8a8a8a;
+    font-size: 9px;
+    font-family: 'Franklin Gothic Book', sans-serif;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .needle { fill: var(--e5-red); }
+  .hub { fill: #fff; stroke: var(--e5-black); stroke-width: 2; }
+  .digital {
+    fill: #fff;
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 28px;
+    text-anchor: middle;
+  }
+  .speedo figcaption { margin-top: 2px; }
+  .speedo em, .minis em, .stats em, .totals em, .bars span {
+    display: block;
+    font-style: normal;
     font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #888;
-    margin-bottom: 10px;
+    color: #9a9a9a;
   }
-  .card p { font-size: 14px; color: #333; line-height: 1.4; }
+  .speedo small { display: block; margin-top: 2px; font-size: 12px; color: #d0d0d0; }
+  .speedo small.better { color: #fff; }
+  .speedo small.worse { color: var(--e5-red); }
+  .minis {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #2a2a2a;
+  }
+  .minis li { display: flex; align-items: center; gap: 8px; }
+  .minis svg { width: 64px; flex-shrink: 0; }
+  .minis .track, .minis .value { stroke-width: 5; }
+  .minis strong {
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 16px;
+  }
+  .donut-row, .sales-ok { display: flex; align-items: center; gap: 14px; }
+  .donut { margin: 0; width: 96px; flex-shrink: 0; }
+  .ring-value { fill: none; stroke: #f3f3f3; stroke-linecap: butt; }
+  .ring-value.red { stroke: var(--e5-red); }
+  .hub-num {
+    fill: #fff;
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 18px;
+    text-anchor: middle;
+  }
+  .hub-cap {
+    fill: #8d8d8d;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-anchor: middle;
+    font-family: 'Franklin Gothic Book', sans-serif;
+  }
+  .stats { list-style: none; flex: 1; display: grid; gap: 10px; }
+  .stats strong, .totals strong {
+    display: block;
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .totals { flex: 1; display: grid; gap: 8px; }
+  .totals small { color: #9a9a9a; font-size: 12px; }
+  .empty {
+    border: 1px dashed #3a3a3a;
+    border-radius: 4px;
+    padding: 18px 14px;
+    min-height: 110px;
+  }
+  .empty strong {
+    display: block;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--e5-red);
+    margin-bottom: 6px;
+  }
+  .empty p { color: #b5b5b5; font-size: 14px; line-height: 1.4; }
+  .bars { list-style: none; display: grid; gap: 10px; }
+  .bars li span:first-child { display: flex; justify-content: space-between; margin-bottom: 4px; color: #cfcfcf; font-size: 13px; }
+  .bars b { color: #fff; font-family: 'Franklin Gothic Demi', sans-serif; }
+  .bar {
+    display: block;
+    height: 8px;
+    background: #2a2a2a;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #fff 0%, var(--e5-red) 100%);
+  }
+  .cv-period { display: flex; gap: 10px; align-items: baseline; }
+  .cv-period a { color: #8d8d8d; text-decoration: none; }
+  .cv-period a.on, .cv-period a:hover, .cv-period a:focus-visible { color: #fff; }
+  .cv-list { list-style: none; display: grid; gap: 10px; }
+  .cv-list li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) 44px;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .cv-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+  .cv-list img, .cv-ph {
+    width: 96px;
+    height: 54px;
+    object-fit: cover;
+    background: #0d0d0d;
+    border: 1px solid #2a2a2a;
+  }
+  .cv-ph {
+    display: grid;
+    place-items: center;
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 16px;
+    color: #8d8d8d;
+  }
+  .cv-meta strong {
+    display: block;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    font-size: 15px;
+  }
+  .cv-meta small { display: block; color: #8d8d8d; font-size: 12px; margin: 2px 0 6px; }
+  .cv-counts { display: block; color: #d0d0d0; font-size: 12px; margin-bottom: 6px; }
+  .cv-share { margin: 0; width: 44px; }
+  .cv-share svg { display: block; width: 44px; height: 44px; }
+  .cv-share .ring-track, .cv-share .ring-value { stroke-width: 4; }
+  .cv-share .hub-num { font-size: 10px; }
+  @media (min-width: 900px) {
+    .cluster { padding: 22px 20px 24px; }
+    .cluster-grid { grid-template-columns: 1.4fr 1fr; }
+    .tile-wide { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1180px) {
+    .cluster-grid { grid-template-columns: 1.35fr 1fr 1fr; }
+    .tile-wide { grid-column: 1 / 3; grid-row: 1 / 3; }
+  }
+  @media (max-width: 520px) {
+    .speedo-row, .donut-row, .sales-ok { grid-template-columns: 1fr; display: grid; }
+    .sales-ok { gap: 10px; }
+    .donut { width: 88px; margin: 0 auto; }
+    .tile-head { flex-direction: column; align-items: flex-start; }
+    .tile-head span { text-align: left; }
+    .cv-list li { grid-template-columns: 72px minmax(0, 1fr) 40px; gap: 8px; }
+    .cv-list img, .cv-ph { width: 72px; height: 40px; }
+  }
 </style>

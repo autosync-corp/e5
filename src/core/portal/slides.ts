@@ -282,6 +282,19 @@ export function slidesFingerprint(slides: HomepageSlide[]): string {
   return (hash >>> 0).toString(36);
 }
 
+export async function peekHomepageSlides(): Promise<{ slides: HomepageSlide[]; source: 'redis' | 'seed' }> {
+  const seed = seedHomepageSlides();
+  const redis = portalRedis();
+  if (!redis) return { slides: seed, source: 'seed' };
+  try {
+    const parsed = parseSlidesDoc(await redis.get<unknown>(SLIDES_REDIS_KEY));
+    if (parsed) return { slides: parsed, source: 'redis' };
+    return { slides: seed, source: 'seed' };
+  } catch {
+    return { slides: seed, source: 'seed' };
+  }
+}
+
 export async function loadHomepageSlides(): Promise<{ slides: HomepageSlide[]; source: 'redis' | 'seed' }> {
   const seed = seedHomepageSlides();
   const redis = portalRedis();

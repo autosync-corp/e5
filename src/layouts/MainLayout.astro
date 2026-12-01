@@ -192,6 +192,26 @@ const fbPixelId = tracking.fbPixelId || '';
     </div>
     <Footer />
     <LiveChat client:idle={{ timeout: 12000 }} />
+    <!-- Non-visual Corvette search beacon for the portal Top Corvettes panel.
+         Counts generation trim pages and shop fitment URLs. Needs Dave go-live. -->
+    <script is:inline>
+      (function () {
+        try {
+          var path = (location.pathname || '/').replace(/\/+$/, '') || '/';
+          var id = null;
+          var gen = path.match(/^\/generations\/(c[5-8])\/(c[5-8]-[a-z0-9-]+)$/i);
+          if (gen) id = String(gen[2]).toLowerCase();
+          if (!id) {
+            var shop = path.match(/^\/shop\/[^/]+\/[^/]+\/(c[5-8]-[a-z0-9-]+)(?:\/|$)/i);
+            if (shop) id = String(shop[1]).toLowerCase();
+          }
+          if (!id) return;
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/stats/vehicle', JSON.stringify({ kind: 'search', id: id }));
+          }
+        } catch (e) {}
+      })();
+    </script>
     <script is:inline src={e5DeferUrl} defer></script>
   </body>
 </html>

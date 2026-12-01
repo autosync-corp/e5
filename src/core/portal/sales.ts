@@ -503,6 +503,31 @@ async function fetchSnapshot(days: SalesRangeDays): Promise<SalesSnapshot> {
   return buildSnapshot(days, start, end, pipelines, fields, contacts, opportunities);
 }
 
+export function salesConfigured(): boolean {
+  return Boolean(env('GHL_PRIVATE_TOKEN') && env('GHL_LOCATION_ID'));
+}
+
+export type SalesPeek =
+  | { status: 'ok'; snapshot: SalesSnapshot }
+  | { status: 'not-connected' }
+  | { status: 'error' };
+
+export async function peekSalesSnapshot(days: SalesRangeDays): Promise<SalesPeek> {
+  if (!salesConfigured()) return { status: 'not-connected' };
+  const cached = await readCache(days);
+  if (cached) return { status: 'ok', snapshot: cached };
+  try {
+    const snapshot = await fetchSnapshot(days);
+    memory.set(cacheKey(days), { expires: Date.now() + CACHE_TTL_MS, snapshot });
+    return { status: 'ok', snapshot };
+  } catch (err) {
+    if (!(err instanceof SalesLoadError)) {
+      logSalesFailure('snapshot', 'network');
+    }
+    return { status: 'error' };
+  }
+}
+
 export async function loadSalesSnapshot(days: SalesRangeDays): Promise<SalesSnapshot> {
   const cached = await readCache(days);
   if (cached) return cached;
