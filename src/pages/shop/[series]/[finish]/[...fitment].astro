@@ -3,6 +3,7 @@ import MainLayout from '@/layouts/MainLayout.astro';
 import SingleProductPage from '@/pages/shop/components/_SingleProductPage.vue';
 import { parseWheelUrl, fromSlug, seriesFromSlug } from '@/core/utils/wheelUrl';
 import { isMadeToOrderSeries } from '@/core/constants/SeriesLeadTimes';
+import { originClaimSentence } from '@/core/constants/OriginClaims';
 import {
   DAYTONA_GLOSS_BLACK, DAYTONA_TITANIUM_BRUSHED_TINT, DAYTONA_BRONZE_BRUSHED_TINT, DAYTONA_HERO_IMAGE,
   SEBRING_GLOSS_BLACK, SEBRING_TITANIUM_BRUSHED, SEBRING_BRONZE, SEBRING_HERO_IMAGE,
@@ -51,7 +52,8 @@ if (parsedUrl.generation || parsedUrl.trim) {
 } else {
   description += ' for Corvette';
 }
-description += '. Precision-engineered fitment, hub-centric design. Available in multiple sizes and finishes. Made in USA.';
+description += '. Precision-engineered fitment, hub-centric design. Available in multiple sizes and finishes.';
+description += originClaimSentence(series);
 
 // Build canonical URL - always points to base product page
 const baseUrl = SITE_URL;
