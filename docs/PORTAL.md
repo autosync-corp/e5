@@ -33,6 +33,8 @@ Login + shell. Shipped.
 - Logout at `/logout` (portal host) or `/portal/logout` (preview)
 - Login rate limit: 8 attempts / 15 minutes per IP (`e5:portal:login:{ip}` in Redis, in-memory fallback)
 - Dashboard (logged-in `/`) is an instrument cluster of **read-only summaries** for every nav section. Counts come from the same sources as those sections (Redis GET / WordPress / AutoSync catalog / `src/data/performance/` / GoHighLevel). The dashboard never writes Redis keys, including `e5:portal:galleries`. If GoHighLevel env is missing it shows **Not connected** instead of invented numbers.
+- **Top Corvettes** is a dashboard panel (not its own nav section). There was no existing store of which Corvettes visitors look up or search (no Redis vehicle counters, Vercel Web Analytics is not enabled on this project, GTM/GA4 is outbound only, AutoSync visualizer has no queryable analytics). First-party counts start **2026-12-01** in new keys only (`e5:stats:vehicle-lookups:v1:*`). Until events arrive the panel shows **Collecting data since …** and never invents numbers. Thumbnails are factory AutoSync vehicle images (`https://api.autosyncstudio.com/vehicles?source=vvs&i-img=true`), never AI-generated.
+- **Public tracking (needs Dave go-live):** a non-visual `sendBeacon` in `MainLayout.astro` counts generation trim page views and shop fitment URLs as **searches**. `VehicleSelector.vue` counts a user pick (not localStorage restore) as a **lookup**. Both POST `/api/stats/vehicle`, which is the only writer of those new keys.
 
 ### Env vars
 
@@ -184,6 +186,9 @@ Keys (write on save, read at request time):
 - `e5:portal:galleries` — vehicle gallery order / hidden flags (Section 5)
 - `e5:galleries:index` + `e5:galleries:item:{slug}` — first-party gallery records (Section 5)
 - `e5:galleries:sync` — AutoSync import cursor / status (Section 5)
+- `e5:stats:vehicle-lookups:v1:since` — first recorded Corvette lookup/search (ISO). Dashboard GET never writes this.
+- `e5:stats:vehicle-lookups:v1:lookups:{YYYY-MM-DD}` — hash of Corvette id → shop selector lookup count (America/New_York day)
+- `e5:stats:vehicle-lookups:v1:searches:{YYYY-MM-DD}` — hash of Corvette id → generation/shop fitment search count
 - `e5:portal:users` — extra portal users (optional, later)
 
 Public pages keep a code fallback (today’s hardcoded content) and overlay Redis when a key exists. Empty Redis = current site, unchanged.

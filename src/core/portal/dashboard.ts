@@ -3,6 +3,7 @@ import { peekSiteNav, type SiteNav } from '@/core/portal/nav.ts';
 import { loadPortalPosts } from '@/core/portal/posts.ts';
 import { loadPortalGalleryStats } from '@/core/portal/galleries.ts';
 import { formatMoney, formatWinRate, peekSalesSnapshot, type SalesPeek } from '@/core/portal/sales.ts';
+import { peekVehicleStats, VEHICLE_STATS_STARTED, formatStatsDay, type VehicleStatsPeek } from '@/core/stats/vehicles.ts';
 import {
   compareData,
   formatDay,
@@ -81,6 +82,11 @@ export type PortalDashboard = {
   galleries: DashboardGalleries;
   performance: DashboardPerformance;
   sales: DashboardSales;
+  corvettes: VehicleStatsPeek;
+};
+
+export type DashboardLoadOptions = {
+  corvetteDays?: 7 | 30;
 };
 
 function split(items: Array<{ hidden: boolean }>): CountSplit {
@@ -176,8 +182,9 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   }
 }
 
-export async function loadPortalDashboard(): Promise<PortalDashboard> {
-  const [slidesPeek, navPeek, posts, galleries, salesPeek] = await Promise.all([
+export async function loadPortalDashboard(opts: DashboardLoadOptions = {}): Promise<PortalDashboard> {
+  const corvetteDays = opts.corvetteDays === 7 ? 7 : 30;
+  const [slidesPeek, navPeek, posts, galleries, salesPeek, corvettes] = await Promise.all([
     peekHomepageSlides(),
     peekSiteNav(),
     loadPortalPosts().catch(() => []),
@@ -189,6 +196,15 @@ export async function loadPortalDashboard(): Promise<PortalDashboard> {
       error: true,
     })),
     peekSalesSnapshot(30),
+    withTimeout(peekVehicleStats(corvetteDays), 8000).catch(() => ({
+      days: corvetteDays,
+      since: VEHICLE_STATS_STARTED,
+      sinceLabel: formatStatsDay(VEHICLE_STATS_STARTED),
+      rows: [],
+      totalLookups: 0,
+      totalSearches: 0,
+      hasData: false,
+    })),
   ]);
 
   const published = posts.filter((post) => post.published).length;
@@ -218,6 +234,7 @@ export async function loadPortalDashboard(): Promise<PortalDashboard> {
     },
     performance: summarizePerformance(),
     sales: summarizeSales(salesPeek),
+    corvettes,
   };
 }
 

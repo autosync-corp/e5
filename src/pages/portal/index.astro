@@ -31,6 +31,7 @@ import {
   type CountSplit,
   type PortalDashboard,
 } from '@/core/portal/dashboard.ts';
+import { parseCorvetteDays } from '@/core/stats/vehicles.ts';
 
 const loginAction = portalHref(Astro.request, '/login');
 const configError = portalConfigError();
@@ -78,7 +79,9 @@ const hrefFor = (slug: string) => {
 let dashboard: PortalDashboard | null = null;
 if (user) {
   try {
-    dashboard = await loadPortalDashboard();
+    dashboard = await loadPortalDashboard({
+      corvetteDays: parseCorvetteDays(Astro.url.searchParams.get('cv')),
+    });
   } catch {
     dashboard = null;
   }
@@ -122,6 +125,10 @@ function barWidth(split: CountSplit): string {
 }
 
 const d = dashboard;
+const cvHref = (days: 7 | 30) => {
+  const path = portalHref(Astro.request, '/');
+  return `${path}${path.includes('?') ? '&' : '?'}cv=${days}`;
+};
 const slidesDonut = d ? donutDash(d.slides.visible, d.slides.total) : null;
 const galleryDonut = d ? donutDash(d.galleries.visible, d.galleries.total) : null;
 const blogDonut = d ? donutDash(d.blog.published, d.blog.total) : null;
@@ -152,6 +159,74 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
         <p class="cluster-kicker">Instruments</p>
         <p class="cluster-note">Live counts from the same sources as each section. Open a gauge to edit or inspect.</p>
       </header>
+
+      <section
+        class="tile tile-span"
+        data-tile="corvettes"
+        data-cv-days={d.corvettes.days}
+        data-cv-count={d.corvettes.rows.length}
+        data-cv-has={d.corvettes.hasData ? '1' : '0'}
+        aria-label="Top Corvettes"
+      >
+        <div class="tile-head">
+          <strong>Top Corvettes</strong>
+          <span class="cv-period">
+            Last
+            <a href={cvHref(7)} class:list={[d.corvettes.days === 7 && 'on']} aria-current={d.corvettes.days === 7 ? 'page' : undefined}>7 days</a>
+            <a href={cvHref(30)} class:list={[d.corvettes.days === 30 && 'on']} aria-current={d.corvettes.days === 30 ? 'page' : undefined}>30 days</a>
+          </span>
+        </div>
+        {d.corvettes.hasData ? (
+          <ol class="cv-list">
+            {d.corvettes.rows.map((row) => {
+              const share = donutDash(Math.round(row.sharePct), 100, 16);
+              return (
+                <li data-cv-id={row.id} data-cv-lookups={row.lookups} data-cv-searches={row.searches}>
+                  {row.thumbUrl ? (
+                    <img
+                      src={row.thumbUrl}
+                      alt=""
+                      width="96"
+                      height="54"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="cv-ph" aria-hidden="true">{row.generation}</span>
+                  )}
+                  <div class="cv-meta">
+                    <strong>{row.label}</strong>
+                    <small>{row.yearRange}</small>
+                    <span class="cv-counts">Lookups {row.lookups} · Searches {row.searches}</span>
+                    <span class="bar" aria-hidden="true"><i style={`width:${clampPct(row.sharePct)}%`} /></span>
+                  </div>
+                  <figure class="cv-share">
+                    <svg viewBox="0 0 40 40" role="img" aria-label={`${row.sharePct}% of lookups and searches`}>
+                      <circle class="ring-track" cx="20" cy="20" r="16" />
+                      <circle
+                        class="ring-value red"
+                        cx="20"
+                        cy="20"
+                        r="16"
+                        stroke-dasharray={`${share.dash} ${share.gap}`}
+                        stroke-dashoffset={String(Number(share.c) * 0.25)}
+                      />
+                      <text class="hub-num" x="20" y="22">{Math.round(row.sharePct)}</text>
+                    </svg>
+                  </figure>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div class="empty" role="status">
+            <strong>Collecting data since {d.corvettes.sinceLabel}</strong>
+            <p>
+              Lookups are counted when a visitor picks a Corvette in the shop selector. Searches are counted on generation trim pages and shop fitment URLs. No counts are shown until those events arrive.
+            </p>
+          </div>
+        )}
+      </section>
 
       <div class="cluster-grid">
         <a class="tile tile-wide" data-tile="performance" href={hrefFor('performance')}>
@@ -467,6 +542,7 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
   }
   .tile:hover, .tile:focus-visible { border-color: var(--e5-red); }
   .tile-wide { min-height: 0; }
+  .tile-span { grid-column: 1 / -1; min-height: 0; margin-bottom: 12px; }
   .tile-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
   .tile-head strong {
     font-family: 'Franklin Gothic Demi', sans-serif;
@@ -605,6 +681,44 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     height: 100%;
     background: linear-gradient(90deg, #fff 0%, var(--e5-red) 100%);
   }
+  .cv-period { display: flex; gap: 10px; align-items: baseline; }
+  .cv-period a { color: #8d8d8d; text-decoration: none; }
+  .cv-period a.on, .cv-period a:hover, .cv-period a:focus-visible { color: #fff; }
+  .cv-list { list-style: none; display: grid; gap: 10px; }
+  .cv-list li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) 44px;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .cv-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+  .cv-list img, .cv-ph {
+    width: 96px;
+    height: 54px;
+    object-fit: cover;
+    background: #0d0d0d;
+    border: 1px solid #2a2a2a;
+  }
+  .cv-ph {
+    display: grid;
+    place-items: center;
+    font-family: 'Franklin Gothic Heavy', sans-serif;
+    font-size: 16px;
+    color: #8d8d8d;
+  }
+  .cv-meta strong {
+    display: block;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    font-size: 15px;
+  }
+  .cv-meta small { display: block; color: #8d8d8d; font-size: 12px; margin: 2px 0 6px; }
+  .cv-counts { display: block; color: #d0d0d0; font-size: 12px; margin-bottom: 6px; }
+  .cv-share { margin: 0; width: 44px; }
+  .cv-share svg { display: block; width: 44px; height: 44px; }
+  .cv-share .ring-track, .cv-share .ring-value { stroke-width: 4; }
+  .cv-share .hub-num { font-size: 10px; }
   @media (min-width: 900px) {
     .cluster { padding: 22px 20px 24px; }
     .cluster-grid { grid-template-columns: 1.4fr 1fr; }
@@ -620,5 +734,7 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     .donut { width: 88px; margin: 0 auto; }
     .tile-head { flex-direction: column; align-items: flex-start; }
     .tile-head span { text-align: left; }
+    .cv-list li { grid-template-columns: 72px minmax(0, 1fr) 40px; gap: 8px; }
+    .cv-list img, .cv-ph { width: 72px; height: 40px; }
   }
 </style>

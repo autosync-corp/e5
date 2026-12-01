@@ -286,6 +286,28 @@ watch(selectedOption, async (newOption) => {
   }
 });
 
+function corvetteStatsIdFromOption(optionKey: string): string | null {
+  const i = optionKey.indexOf('-');
+  if (i < 1) return null;
+  const id = `${optionKey.slice(0, i).toLowerCase()}-${optionKey.slice(i + 1).toLowerCase().replace(/\s+/g, '-')}`;
+  return /^(c[5-8])-(base|stingray|z06|zr1|grand-sport|e-ray)$/.test(id) ? id : null;
+}
+
+function trackVehicleLookup(optionKey: string) {
+  const id = corvetteStatsIdFromOption(optionKey);
+  if (!id || typeof navigator === 'undefined' || !navigator.sendBeacon) return;
+  try {
+    navigator.sendBeacon('/api/stats/vehicle', JSON.stringify({ kind: 'lookup', id }));
+  } catch {
+    /* ignore */
+  }
+}
+
+function onVehiclePicked(event: Event) {
+  const value = (event.target as HTMLSelectElement | null)?.value || '';
+  if (value) trackVehicleLookup(value);
+}
+
 // Clear selection
 function clearVehicle() {
   selectedOption.value = '';
@@ -325,6 +347,7 @@ const vehicleDisplay = computed(() => {
           v-model="selectedOption"
           class="dropdown-select"
           :disabled="isLoadingVehicle"
+          @change="onVehiclePicked"
         >
           <option value="">Select Generation & Model</option>
           <optgroup
