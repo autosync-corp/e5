@@ -37,14 +37,14 @@ assert('performance section is ready', /slug: 'performance'[\s\S]*?ready: true/.
 assert('soon badge removed from performance', /slug: 'performance'[\s\S]*?ready: true[\s\S]*?slug: 'sales'/.test(sections));
 assert('dedicated performance page', existsSync(join(root, 'src/pages/portal/performance.astro')) && page.includes('Site Performance') && page.includes('data-tab="mobile"'));
 assert('snapshot files exist', existsSync(join(root, 'src/data/performance/compare.json')) && existsSync(join(root, 'src/data/performance/latest.json')) && existsSync(join(root, 'src/data/performance/history.json')));
-assert('latest score cards exist', existsSync(join(root, 'src/data/performance/runs/2026-11-24/mobile.png')) && existsSync(join(root, 'src/data/performance/runs/2026-11-24/desktop.png')) && existsSync(join(root, 'src/data/performance/runs/2026-11-24/compare.png')));
+assert('latest score cards exist', existsSync(join(root, `src/data/performance/${latest.path}/mobile.png`)) && existsSync(join(root, `src/data/performance/${latest.path}/desktop.png`)) && existsSync(join(root, `src/data/performance/${latest.path}/compare.png`)));
 assert('uses compare direction not a local recompute', helper.includes("direction === 'better'") && page.includes('cell.direction') && !page.includes('latest > baseline') && !page.includes('latest < baseline'));
 assert('formats seconds cls and bytes', helper.includes('(value / 1000).toFixed(1)') && helper.includes('value.toFixed(3)') && helper.includes('1024 * 1024'));
 assert('caveats stay in client language', page.includes('clientCaveats') && helper.includes('lab test results') && helper.includes('testing tool version') && !page.includes('Lighthouse') && !page.includes('CRUX') && !page.includes('PageSpeed') && !page.includes('Upstash'));
 assert('docs describe monthly refresh', docs.includes('Section 6') && docs.includes('src/data/performance/') && docs.includes('Monthly refresh') && docs.includes('runs/<YYYY-MM-DD>'));
 assert('coming soon still on galleries', soon.includes('Coming soon') && section1.includes('/portal/galleries'));
 assert('shell still noindex', layout.includes('noindex, nofollow'));
-assert('compare snapshot is v2 homepage', compare.schema_version === 2 && compare.baseline_date === '2026-11-01' && compare.latest_date === latest.latest_date && compare.urls.includes('https://www.e5wheels.com/'));
+assert('compare snapshot is v2 homepage', compare.schema_version === 2 && compare.baseline_date === '2026-11-01' && compare.latest_date === '2026-12-01' && compare.latest_date === latest.latest_date && compare.urls.includes('https://www.e5wheels.com/'));
 assert('history has more than one run', history.months.length >= 2);
 
 const password = 'portal-test-pass';
@@ -119,16 +119,16 @@ try {
     res.status === 200 &&
       html.includes('Site Performance') &&
       html.includes('November 1, 2026') &&
-      html.includes('November 24, 2026') &&
+      html.includes('December 1, 2026') &&
       html.includes('https://www.e5wheels.com/') &&
       html.includes('Performance score') &&
       html.includes('Largest content (LCP)') &&
       html.includes('Layout shift (CLS)') &&
       html.includes('Page weight') &&
       html.includes('Better') &&
-      html.includes('Worse'),
+      html.includes('Same'),
   );
-  assert('lab caveats in client language', html.includes('lab test results, not real-visitor data') && html.includes('varied from 56 to 79') && html.includes('testing tool version changed'));
+  assert('lab caveats in client language', html.includes('lab test results, not real-visitor data') && html.includes('varied from 56 to 79'));
   assert('no lab jargon on the page copy', !html.includes('Lighthouse') && !html.includes('CRUX') && !html.includes('PageSpeed') && !html.includes('Upstash') && !html.includes('Redis'));
   assert('score cards are in the page', html.includes('Mobile score card') && html.includes('Desktop score card') && html.includes('Baseline vs latest'));
   assert('history lists earlier tests', html.includes('Earlier tests') && html.includes('October 27, 2026'));
