@@ -130,10 +130,14 @@ export function clientCaveats(raw: string[]): string[] {
   const out: string[] = ['These are lab test results, not real-visitor data yet.'];
   for (const item of raw) {
     if (/Chrome UX|CRUX|real-user/i.test(item)) continue;
-    const spread = item.match(/spread from (\d+) to (\d+)/i);
+    const spread = item.match(/on (\d{4}-\d{2}-\d{2}).*spread from (\d+) to (\d+)/i)
+      || item.match(/spread from (\d+) to (\d+)/i);
     if (spread) {
+      const dateLabel = spread.length === 4 ? formatDay(spread[1]) : formatDay(compareData.baseline_date);
+      const lo = spread.length === 4 ? spread[2] : spread[1];
+      const hi = spread.length === 4 ? spread[3] : spread[2];
       out.push(
-        `The November 1 mobile score varied from ${spread[1]} to ${spread[2]} across three tests. Treat that number as approximate.`,
+        `The ${dateLabel} mobile score varied from ${lo} to ${hi} across three tests. Treat that number as approximate.`,
       );
       continue;
     }
