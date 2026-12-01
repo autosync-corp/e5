@@ -196,7 +196,7 @@ export async function loadPortalDashboard(opts: DashboardLoadOptions = {}): Prom
       error: true,
     })),
     peekSalesSnapshot(30),
-    withTimeout(peekVehicleStats(corvetteDays), 8000).catch(() => ({
+    withTimeout(peekVehicleStats(corvetteDays), 8000).catch((): VehicleStatsPeek => ({
       days: corvetteDays,
       since: VEHICLE_STATS_STARTED,
       sinceLabel: formatStatsDay(VEHICLE_STATS_STARTED),
