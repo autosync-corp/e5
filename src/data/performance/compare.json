@@ -1,19 +1,18 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-24T13:49:05-08:00",
+  "generated_at": "2026-12-01T08:58:56-08:00",
   "client": {
     "id": "e5wheels",
     "name": "E5 Wheels"
   },
   "baseline_date": "2026-11-01",
-  "latest_date": "2026-11-24",
+  "latest_date": "2026-12-01",
   "urls": [
     "https://www.e5wheels.com/"
   ],
   "source": "lab",
   "field": null,
   "caveats": [
-    "Lighthouse version differed: baseline 13.6.0 (2026-11-01) vs latest 13.4.1 (2026-11-24). Score changes are not a perfect match.",
     "Mobile performance scores on 2026-11-01 spread from 56 to 79 across 3 runs. Treat that side's score as approximate.",
     "Real-user Chrome UX Report data is not available (CRUX_API_KEY is not set)."
   ],
@@ -27,7 +26,7 @@
         "field": null,
         "lighthouse_version": {
           "baseline": "13.6.0",
-          "latest": "13.4.1"
+          "latest": "13.6.0"
         },
         "run_to_run": {
           "baseline": {
@@ -44,61 +43,61 @@
           "latest": {
             "runs": 3,
             "scores": [
-              100,
-              95,
-              92
+              97,
+              97,
+              97
             ],
-            "min": 92,
-            "max": 100,
-            "spread": 8
+            "min": 97,
+            "max": 97,
+            "spread": 0
           }
         },
         "score": {
           "baseline": 70,
-          "latest": 95,
-          "delta": 25,
+          "latest": 97,
+          "delta": 27,
           "direction": "better"
         },
         "lcp": {
           "baseline": 4690,
-          "latest": 1790,
-          "delta": -2900,
+          "latest": 1690,
+          "delta": -3000,
           "direction": "better"
         },
         "fcp": {
           "baseline": 1640,
-          "latest": 950,
-          "delta": -690,
+          "latest": 1010,
+          "delta": -630,
           "direction": "better"
         },
         "tbt": {
           "baseline": 286,
-          "latest": 23,
-          "delta": -263,
+          "latest": 172,
+          "delta": -114,
           "direction": "better"
         },
         "speed_index": {
           "baseline": 6890,
-          "latest": 1250,
-          "delta": -5640,
+          "latest": 1010,
+          "delta": -5880,
           "direction": "better"
         },
         "cls": {
           "baseline": 0.0013,
-          "latest": 0.13,
-          "delta": 0.1287,
-          "direction": "worse"
+          "latest": 0,
+          "delta": -0.0013,
+          "direction": "better"
         },
         "page_weight": {
           "baseline": 8558592,
-          "latest": 667648,
-          "delta": -7890944,
+          "latest": 397312,
+          "delta": -8161280,
           "direction": "better"
         },
         "requests": {
           "baseline": 96,
-          "latest": 51,
-          "delta": -45,
+          "latest": 40,
+          "delta": -56,
           "direction": "better"
         }
       },
@@ -107,7 +106,7 @@
         "field": null,
         "lighthouse_version": {
           "baseline": "13.6.0",
-          "latest": "13.4.1"
+          "latest": "13.6.0"
         },
         "run_to_run": {
           "baseline": {
@@ -141,14 +140,14 @@
         },
         "lcp": {
           "baseline": 520,
-          "latest": 570,
-          "delta": 50,
-          "direction": "worse"
+          "latest": 480,
+          "delta": -40,
+          "direction": "better"
         },
         "fcp": {
           "baseline": 520,
-          "latest": 320,
-          "delta": -200,
+          "latest": 360,
+          "delta": -160,
           "direction": "better"
         },
         "tbt": {
@@ -159,26 +158,26 @@
         },
         "speed_index": {
           "baseline": 2990,
-          "latest": 320,
-          "delta": -2670,
+          "latest": 400,
+          "delta": -2590,
           "direction": "better"
         },
         "cls": {
           "baseline": 0.0065,
-          "latest": 0.0031,
-          "delta": -0.0034,
+          "latest": 0,
+          "delta": -0.0065,
           "direction": "better"
         },
         "page_weight": {
           "baseline": 10403840,
-          "latest": 1070080,
-          "delta": -9333760,
+          "latest": 628736,
+          "delta": -9775104,
           "direction": "better"
         },
         "requests": {
           "baseline": 95,
-          "latest": 54,
-          "delta": -41,
+          "latest": 42,
+          "delta": -53,
           "direction": "better"
         }
       }

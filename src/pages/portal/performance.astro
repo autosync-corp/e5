@@ -19,9 +19,9 @@ import {
 } from '@/core/portal/performance.ts';
 import type { Direction, MetricKind } from '@/core/portal/performance.ts';
 
-import latestMobile from '@/data/performance/runs/2026-11-24/mobile.png';
-import latestDesktop from '@/data/performance/runs/2026-11-24/desktop.png';
-import latestCompare from '@/data/performance/runs/2026-11-24/compare.png';
+import latestMobile from '@/data/performance/runs/2026-12-01/mobile.png';
+import latestDesktop from '@/data/performance/runs/2026-12-01/desktop.png';
+import latestCompare from '@/data/performance/runs/2026-12-01/compare.png';
 
 const loginHref = portalHref(Astro.request, '/login');
 const user = readSession(Astro.cookies);
@@ -167,7 +167,7 @@ const desktopRows = rowsFor(page.desktop);
   {pngSrc(latestCompare) && (
     <figure class="card compare">
       <figcaption>Baseline vs latest</figcaption>
-      <img src={pngSrc(latestCompare)} alt="Chart comparing November 1 and the latest homepage test" width="1200" />
+      <img src={pngSrc(latestCompare)} alt={`Chart comparing ${baselineLabel} and ${latestLabel} homepage tests`} width="1200" />
     </figure>
   )}
 

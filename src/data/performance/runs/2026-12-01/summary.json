@@ -1,0 +1,176 @@
+{
+  "schema_version": 2,
+  "generated": "2026-12-01T08:58:56-08:00",
+  "client": {
+    "id": "e5wheels",
+    "name": "E5 Wheels"
+  },
+  "url": "https://www.e5wheels.com/",
+  "urls": [
+    "https://www.e5wheels.com/"
+  ],
+  "run_date": "2026-12-01",
+  "run_datetime": "2026-12-01T08:57:46-08:00",
+  "data_source": "lighthouse-local",
+  "lighthouse_version": "13.6.0",
+  "source": "lab",
+  "field": null,
+  "real_user": null,
+  "caveats": [
+    "PageSpeed Insights was unavailable for this run (HTTP 429, quota exceeded). Lab results are from local Lighthouse.",
+    "Real-user Chrome UX Report data is not available (CRUX_API_KEY is not set)."
+  ],
+  "by_url": {
+    "https://www.e5wheels.com/": {
+      "url": "https://www.e5wheels.com/",
+      "source": "lab",
+      "field": null,
+      "mobile": {
+        "run_date": "2026-12-01T08:57:46-08:00",
+        "data_source": "lighthouse-local",
+        "lighthouse_version": "13.6.0",
+        "scores": {
+          "performance": 97,
+          "accessibility": 100,
+          "best_practices": 100,
+          "seo": 100
+        },
+        "lcp_s": 1.69,
+        "tbt_ms": 172.0,
+        "cls": 0,
+        "fcp_s": 1.01,
+        "speed_index_s": 1.01,
+        "ttfb_ms": 38,
+        "page_weight_kib": 388,
+        "request_count": 40,
+        "third_party_kib": 0,
+        "third_party_count": 0,
+        "resource_breakdown": {
+          "html": {
+            "kib": 37,
+            "count": 1
+          },
+          "js": {
+            "kib": 48,
+            "count": 10
+          },
+          "css": {
+            "kib": 0,
+            "count": 0
+          },
+          "image": {
+            "kib": 167,
+            "count": 21
+          },
+          "font": {
+            "kib": 117,
+            "count": 4
+          },
+          "media": {
+            "kib": 0,
+            "count": 0
+          },
+          "other": {
+            "kib": 18,
+            "count": 4
+          }
+        },
+        "run_to_run": {
+          "runs": 3,
+          "scores": [
+            97,
+            97,
+            97
+          ],
+          "min": 97,
+          "max": 97,
+          "spread": 0
+        },
+        "opportunities": [
+          {
+            "id": "unused-css-rules",
+            "title": "Reduce unused CSS",
+            "savings_ms": 0,
+            "savings_kib": 14
+          }
+        ]
+      },
+      "desktop": {
+        "run_date": "2026-12-01T08:57:46-08:00",
+        "data_source": "lighthouse-local",
+        "lighthouse_version": "13.6.0",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best_practices": 100,
+          "seo": 100
+        },
+        "lcp_s": 0.48,
+        "tbt_ms": 0,
+        "cls": 0,
+        "fcp_s": 0.36,
+        "speed_index_s": 0.4,
+        "ttfb_ms": 38,
+        "page_weight_kib": 614,
+        "request_count": 42,
+        "third_party_kib": 0,
+        "third_party_count": 0,
+        "resource_breakdown": {
+          "html": {
+            "kib": 37,
+            "count": 1
+          },
+          "js": {
+            "kib": 48,
+            "count": 10
+          },
+          "css": {
+            "kib": 0,
+            "count": 0
+          },
+          "image": {
+            "kib": 393,
+            "count": 23
+          },
+          "font": {
+            "kib": 117,
+            "count": 4
+          },
+          "media": {
+            "kib": 0,
+            "count": 0
+          },
+          "other": {
+            "kib": 18,
+            "count": 4
+          }
+        },
+        "run_to_run": {
+          "runs": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "min": 100,
+          "max": 100,
+          "spread": 0
+        },
+        "opportunities": [
+          {
+            "id": "image-delivery-insight",
+            "title": "Improve image delivery",
+            "savings_ms": 0,
+            "savings_kib": 135
+          },
+          {
+            "id": "unused-css-rules",
+            "title": "Reduce unused CSS",
+            "savings_ms": 0,
+            "savings_kib": 14
+          }
+        ]
+      }
+    }
+  }
+}
