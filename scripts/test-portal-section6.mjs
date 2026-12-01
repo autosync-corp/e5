@@ -138,7 +138,7 @@ try {
 
   const dash = await fetch(`${BASE}/portal`, { headers: { cookie: `e5_portal=${cookieValue}` } });
   const dashHtml = await dash.text();
-  assert('dashboard lists performance as open', /Site Performance<\/strong><span[^>]*>Open<\/span>/.test(dashHtml));
+  assert('dashboard lists performance', dashHtml.includes('data-tile="performance"') && dashHtml.includes('Site Performance'));
 
   const hostPage = await fetch(`${BASE}/performance`, {
     headers: { cookie: `e5_portal=${cookieValue}`, 'x-forwarded-host': 'portal.e5wheels.com' },

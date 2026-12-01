@@ -32,6 +32,7 @@ Login + shell. Shipped.
   - Preview: cookie path `/portal`
 - Logout at `/logout` (portal host) or `/portal/logout` (preview)
 - Login rate limit: 8 attempts / 15 minutes per IP (`e5:portal:login:{ip}` in Redis, in-memory fallback)
+- Dashboard (logged-in `/`) is an instrument cluster of **read-only summaries** for every nav section. Counts come from the same sources as those sections (Redis GET / WordPress / AutoSync catalog / `src/data/performance/` / GoHighLevel). The dashboard never writes Redis keys, including `e5:portal:galleries`. If GoHighLevel env is missing it shows **Not connected** instead of invented numbers.
 
 ### Env vars
 

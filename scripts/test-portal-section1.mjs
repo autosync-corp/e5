@@ -51,7 +51,7 @@ assert('cookie path is host-aware', auth.includes("isPortalHost(request) ? '/' :
 assert('rate limit on login', auth.includes('e5:portal:login:') && auth.includes('LOGIN_MAX_ATTEMPTS'));
 assert('users list is extendable', auth.includes('PORTAL_USERS') && docs.includes('e5:portal:users'));
 assert('logout clears portal cookie', logout.includes('clearSessionCookie'));
-assert('coming soon placeholders', portal.includes('Coming soon') && section.includes('Coming soon'));
+assert('coming soon placeholders', section.includes('Coming soon'));
 assert('planned nav sections', layout.includes('PORTAL_SECTIONS') && read('src/core/portal/sections.ts').includes('Homepage Slides') && read('src/core/portal/sections.ts').includes('Sales & Prospects'));
 assert('no price editing in portal', portal.includes('not editable'));
 assert('docs forbid price editing', docs.includes('not editable') && docs.includes('AutoSync'));
@@ -236,7 +236,7 @@ try {
 
   const soon = await fetch(`${BASE}/portal/galleries`, { headers: { cookie: `e5_portal=${cookieValue}` } });
   const soonHtml = await soon.text();
-  assert('galleries editor loads', soon.status === 200 && soonHtml.includes('Galleries') && soonHtml.includes('Save changes'));
+  assert('galleries editor loads', soon.status === 200 && soonHtml.includes('Galleries') && soonHtml.includes('Save order'));
 
   const unauth = await fetch(`${BASE}/portal/galleries`, { redirect: 'manual' });
   assert('section redirects when logged out', unauth.status === 302);
