@@ -157,76 +157,8 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     <section class="cluster" data-cluster aria-label="Portal instruments">
       <header class="cluster-head">
         <p class="cluster-kicker">Instruments</p>
-        <p class="cluster-note">Live counts from the same sources as each section. Open a gauge to edit or inspect.</p>
+        <p class="cluster-note">Live counts from the same sources as each section. Open a tile to edit or inspect.</p>
       </header>
-
-      <section
-        class="tile tile-span"
-        data-tile="corvettes"
-        data-cv-days={d.corvettes.days}
-        data-cv-count={d.corvettes.rows.length}
-        data-cv-has={d.corvettes.hasData ? '1' : '0'}
-        aria-label="Top Corvettes"
-      >
-        <div class="tile-head">
-          <strong>Top Corvettes</strong>
-          <span class="cv-period">
-            Last
-            <a href={cvHref(7)} class:list={[d.corvettes.days === 7 && 'on']} aria-current={d.corvettes.days === 7 ? 'page' : undefined}>7 days</a>
-            <a href={cvHref(30)} class:list={[d.corvettes.days === 30 && 'on']} aria-current={d.corvettes.days === 30 ? 'page' : undefined}>30 days</a>
-          </span>
-        </div>
-        {d.corvettes.hasData ? (
-          <ol class="cv-list">
-            {d.corvettes.rows.map((row) => {
-              const share = donutDash(Math.round(row.sharePct), 100, 16);
-              return (
-                <li data-cv-id={row.id} data-cv-lookups={row.lookups} data-cv-searches={row.searches}>
-                  {row.thumbUrl ? (
-                    <img
-                      src={row.thumbUrl}
-                      alt=""
-                      width="96"
-                      height="54"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span class="cv-ph" aria-hidden="true">{row.generation}</span>
-                  )}
-                  <div class="cv-meta">
-                    <strong>{row.label}</strong>
-                    <small>{row.yearRange}</small>
-                    <span class="cv-counts">Lookups {row.lookups} · Searches {row.searches}</span>
-                    <span class="bar" aria-hidden="true"><i style={`width:${clampPct(row.sharePct)}%`} /></span>
-                  </div>
-                  <figure class="cv-share">
-                    <svg viewBox="0 0 40 40" role="img" aria-label={`${row.sharePct}% of lookups and searches`}>
-                      <circle class="ring-track" cx="20" cy="20" r="16" />
-                      <circle
-                        class="ring-value red"
-                        cx="20"
-                        cy="20"
-                        r="16"
-                        stroke-dasharray={`${share.dash} ${share.gap}`}
-                        stroke-dashoffset={String(Number(share.c) * 0.25)}
-                      />
-                      <text class="hub-num" x="20" y="22">{Math.round(row.sharePct)}</text>
-                    </svg>
-                  </figure>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <div class="empty" role="status">
-            <strong>Collecting data since {d.corvettes.sinceLabel}</strong>
-            <p>
-              Lookups are counted when a visitor picks a Corvette in the shop selector. Searches are counted on generation trim pages and shop fitment URLs. No counts are shown until those events arrive.
-            </p>
-          </div>
-        )}
-      </section>
 
       <div class="cluster-grid">
         <a class="tile tile-wide" data-tile="performance" href={hrefFor('performance')}>
@@ -498,22 +430,65 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
         </a>
       </div>
     </section>
+
+    <section
+      class="cluster cv-panel"
+      data-tile="corvettes"
+      data-cv-days={d.corvettes.days}
+      data-cv-count={d.corvettes.rows.length}
+      data-cv-has={d.corvettes.hasData ? '1' : '0'}
+      aria-label="Top Corvettes"
+    >
+      <header class="cluster-head cv-head">
+        <div>
+          <p class="cluster-kicker">Vehicles</p>
+          <strong>Top Corvettes</strong>
+        </div>
+        <span class="cv-period">
+          <a href={cvHref(7)} class:list={[d.corvettes.days === 7 && 'on']} aria-current={d.corvettes.days === 7 ? 'page' : undefined}>7 days</a>
+          <a href={cvHref(30)} class:list={[d.corvettes.days === 30 && 'on']} aria-current={d.corvettes.days === 30 ? 'page' : undefined}>30 days</a>
+        </span>
+      </header>
+      {d.corvettes.hasData ? (
+        <ol class="cv-strip">
+          {d.corvettes.rows.map((row) => (
+            <li data-cv-id={row.id} data-cv-lookups={row.lookups} data-cv-searches={row.searches}>
+              {row.thumbUrl ? (
+                <img
+                  src={row.thumbUrl}
+                  alt=""
+                  width="120"
+                  height="68"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span class="cv-ph" aria-hidden="true">{row.generation}</span>
+              )}
+              <strong>{row.label}</strong>
+              <small>{row.yearRange}</small>
+              <span class="cv-counts">Lookups {row.lookups} · Searches {row.searches}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p class="cv-empty" role="status">Collecting data since {d.corvettes.sinceLabel}.</p>
+      )}
+    </section>
   </PortalLayout>
 )}
 <style>
   .cluster {
     --e5-red: #d31d25;
-    --e5-black: #141414;
-    color: #fff;
-    background:
-      radial-gradient(1200px 420px at 50% -8%, rgba(211, 29, 37, 0.16), transparent 52%),
-      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
-      #111;
-    border: 1px solid #2a2a2a;
+    --e5-black: #111;
+    --card: #f6f6f7;
+    --line: #e5e5e5;
+    --muted: #6b6b6b;
+    color: var(--e5-black);
+    background: #fff;
+    border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 18px 16px 20px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.28);
+    padding: 20px 18px 22px;
   }
   .cluster-head { margin-bottom: 16px; }
   .cluster-kicker {
@@ -524,25 +499,25 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     color: var(--e5-red);
     margin-bottom: 4px;
   }
-  .cluster-note { color: #b5b5b5; font-size: 14px; line-height: 1.4; max-width: 40rem; }
+  .cluster-note { color: var(--muted); font-size: 14px; line-height: 1.4; max-width: 40rem; }
   .cluster-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 16px;
   }
   .tile {
-    display: block;
+    display: flex;
+    flex-direction: column;
     text-decoration: none;
     color: inherit;
-    background: linear-gradient(180deg, #1c1c1c 0%, #141414 100%);
-    border: 1px solid #2e2e2e;
+    background: var(--card);
+    border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 16px 14px 14px;
-    min-height: 168px;
+    padding: 16px 16px 14px;
+    min-height: 176px;
   }
   .tile:hover, .tile:focus-visible { border-color: var(--e5-red); }
   .tile-wide { min-height: 0; }
-  .tile-span { grid-column: 1 / -1; min-height: 0; margin-bottom: 12px; }
   .tile-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
   .tile-head strong {
     font-family: 'Franklin Gothic Demi', sans-serif;
@@ -553,23 +528,23 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #8d8d8d;
+    color: var(--muted);
     text-align: right;
   }
-  .speedo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .speedo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .speedo { margin: 0; text-align: center; }
   .speedo svg, .donut svg, .minis svg { display: block; width: 100%; height: auto; }
-  .speedo svg { max-height: 180px; }
+  .speedo svg { max-height: 148px; }
   .track, .ring-track {
     fill: none;
-    stroke: #2c2c2c;
+    stroke: #e5e5e5;
     stroke-width: 10;
     stroke-linecap: round;
   }
   .ring-track, .ring-value { stroke-width: 8; }
   .value {
     fill: none;
-    stroke: #f3f3f3;
+    stroke: var(--e5-black);
     stroke-width: 10;
     stroke-linecap: round;
   }
@@ -579,10 +554,10 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     stroke-width: 10;
     stroke-linecap: round;
   }
-  .tick { stroke: #6a6a6a; stroke-width: 1.5; }
-  .tick.major { stroke: #d0d0d0; stroke-width: 2; }
+  .tick { stroke: #c8c8c8; stroke-width: 1.5; }
+  .tick.major { stroke: #8a8a8a; stroke-width: 2; }
   .tick-label {
-    fill: #8a8a8a;
+    fill: #888;
     font-size: 9px;
     font-family: 'Franklin Gothic Book', sans-serif;
     text-anchor: middle;
@@ -591,9 +566,9 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
   .needle { fill: var(--e5-red); }
   .hub { fill: #fff; stroke: var(--e5-black); stroke-width: 2; }
   .digital {
-    fill: #fff;
+    fill: var(--e5-black);
     font-family: 'Franklin Gothic Heavy', sans-serif;
-    font-size: 28px;
+    font-size: 26px;
     text-anchor: middle;
   }
   .speedo figcaption { margin-top: 2px; }
@@ -603,59 +578,59 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #9a9a9a;
+    color: var(--muted);
   }
-  .speedo small { display: block; margin-top: 2px; font-size: 12px; color: #d0d0d0; }
-  .speedo small.better { color: #fff; }
+  .speedo small { display: block; margin-top: 2px; font-size: 12px; color: #333; }
+  .speedo small.better { color: var(--e5-black); }
   .speedo small.worse { color: var(--e5-red); }
   .minis {
     list-style: none;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid #2a2a2a;
+    gap: 8px 16px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   .minis li { display: flex; align-items: center; gap: 8px; }
-  .minis svg { width: 64px; flex-shrink: 0; }
+  .minis svg { width: 56px; flex-shrink: 0; }
   .minis .track, .minis .value { stroke-width: 5; }
   .minis strong {
     font-family: 'Franklin Gothic Heavy', sans-serif;
-    font-size: 16px;
+    font-size: 15px;
   }
-  .donut-row, .sales-ok { display: flex; align-items: center; gap: 14px; }
-  .donut { margin: 0; width: 96px; flex-shrink: 0; }
-  .ring-value { fill: none; stroke: #f3f3f3; stroke-linecap: butt; }
+  .donut-row, .sales-ok { display: flex; align-items: center; gap: 14px; flex: 1; }
+  .donut { margin: 0; width: 88px; flex-shrink: 0; }
+  .ring-value { fill: none; stroke: var(--e5-black); stroke-linecap: butt; }
   .ring-value.red { stroke: var(--e5-red); }
   .hub-num {
-    fill: #fff;
+    fill: var(--e5-black);
     font-family: 'Franklin Gothic Heavy', sans-serif;
     font-size: 18px;
     text-anchor: middle;
   }
   .hub-cap {
-    fill: #8d8d8d;
+    fill: var(--muted);
     font-size: 8px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-anchor: middle;
     font-family: 'Franklin Gothic Book', sans-serif;
   }
-  .stats { list-style: none; flex: 1; display: grid; gap: 10px; }
+  .stats { list-style: none; flex: 1; display: grid; gap: 8px; }
   .stats strong, .totals strong {
     display: block;
     font-family: 'Franklin Gothic Heavy', sans-serif;
-    font-size: 28px;
+    font-size: 24px;
     line-height: 1;
   }
   .totals { flex: 1; display: grid; gap: 8px; }
-  .totals small { color: #9a9a9a; font-size: 12px; }
+  .totals small { color: var(--muted); font-size: 12px; }
   .empty {
-    border: 1px dashed #3a3a3a;
+    border: 1px dashed var(--line);
     border-radius: 4px;
-    padding: 18px 14px;
-    min-height: 110px;
+    padding: 14px 12px;
+    background: #fff;
   }
   .empty strong {
     display: block;
@@ -663,78 +638,105 @@ const winDonut = d?.sales.status === 'ok' && d.sales.winRate != null ? donutDash
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--e5-red);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
-  .empty p { color: #b5b5b5; font-size: 14px; line-height: 1.4; }
+  .empty p { color: var(--muted); font-size: 13px; line-height: 1.4; }
   .bars { list-style: none; display: grid; gap: 10px; }
-  .bars li span:first-child { display: flex; justify-content: space-between; margin-bottom: 4px; color: #cfcfcf; font-size: 13px; }
-  .bars b { color: #fff; font-family: 'Franklin Gothic Demi', sans-serif; }
+  .bars li span:first-child { display: flex; justify-content: space-between; margin-bottom: 4px; color: #333; font-size: 13px; }
+  .bars b { color: var(--e5-black); font-family: 'Franklin Gothic Demi', sans-serif; }
   .bar {
     display: block;
-    height: 8px;
-    background: #2a2a2a;
+    height: 6px;
+    background: #e5e5e5;
     border-radius: 99px;
     overflow: hidden;
   }
   .bar i {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, #fff 0%, var(--e5-red) 100%);
+    background: var(--e5-red);
   }
-  .cv-period { display: flex; gap: 10px; align-items: baseline; }
-  .cv-period a { color: #8d8d8d; text-decoration: none; }
-  .cv-period a.on, .cv-period a:hover, .cv-period a:focus-visible { color: #fff; }
-  .cv-list { list-style: none; display: grid; gap: 10px; }
-  .cv-list li {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) 44px;
+  .cv-panel { margin-top: 28px; }
+  .cv-head {
+    display: flex;
+    justify-content: space-between;
     gap: 12px;
-    align-items: center;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #2a2a2a;
+    align-items: flex-end;
+    margin-bottom: 12px;
   }
-  .cv-list li:last-child { padding-bottom: 0; border-bottom: 0; }
-  .cv-list img, .cv-ph {
-    width: 96px;
-    height: 54px;
+  .cv-head strong {
+    display: block;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    font-size: 16px;
+  }
+  .cv-period { display: flex; gap: 12px; align-items: baseline; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+  .cv-period a { color: var(--muted); text-decoration: none; }
+  .cv-period a.on, .cv-period a:hover, .cv-period a:focus-visible { color: var(--e5-black); }
+  .cv-empty {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+  }
+  .cv-strip {
+    list-style: none;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(148px, 1fr);
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .cv-strip li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+    min-width: 148px;
+  }
+  .cv-strip img, .cv-ph {
+    display: block;
+    width: 100%;
+    height: 64px;
     object-fit: cover;
-    background: #0d0d0d;
-    border: 1px solid #2a2a2a;
+    background: #eee;
+    border: 1px solid var(--line);
+    margin-bottom: 8px;
   }
   .cv-ph {
     display: grid;
     place-items: center;
     font-family: 'Franklin Gothic Heavy', sans-serif;
-    font-size: 16px;
-    color: #8d8d8d;
+    font-size: 14px;
+    color: var(--muted);
   }
-  .cv-meta strong {
+  .cv-strip strong {
     display: block;
     font-family: 'Franklin Gothic Demi', sans-serif;
-    font-size: 15px;
+    font-size: 14px;
   }
-  .cv-meta small { display: block; color: #8d8d8d; font-size: 12px; margin: 2px 0 6px; }
-  .cv-counts { display: block; color: #d0d0d0; font-size: 12px; margin-bottom: 6px; }
-  .cv-share { margin: 0; width: 44px; }
-  .cv-share svg { display: block; width: 44px; height: 44px; }
-  .cv-share .ring-track, .cv-share .ring-value { stroke-width: 4; }
-  .cv-share .hub-num { font-size: 10px; }
+  .cv-strip small { display: block; color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+  .cv-counts { display: block; color: #333; font-size: 12px; }
   @media (min-width: 900px) {
-    .cluster { padding: 22px 20px 24px; }
-    .cluster-grid { grid-template-columns: 1.4fr 1fr; }
+    .cluster { padding: 22px 22px 24px; }
+    .cluster-grid { grid-template-columns: 1fr 1fr; }
     .tile-wide { grid-column: 1 / -1; }
+    .minis { grid-template-columns: repeat(4, 1fr); }
   }
   @media (min-width: 1180px) {
-    .cluster-grid { grid-template-columns: 1.35fr 1fr 1fr; }
-    .tile-wide { grid-column: 1 / 3; grid-row: 1 / 3; }
+    .cluster-grid { grid-template-columns: repeat(3, 1fr); }
+    .tile-wide { grid-column: 1 / -1; }
+    .cv-strip {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(5, 1fr);
+      overflow: visible;
+    }
   }
   @media (max-width: 520px) {
     .speedo-row, .donut-row, .sales-ok { grid-template-columns: 1fr; display: grid; }
     .sales-ok { gap: 10px; }
-    .donut { width: 88px; margin: 0 auto; }
+    .donut { width: 80px; margin: 0 auto; }
     .tile-head { flex-direction: column; align-items: flex-start; }
     .tile-head span { text-align: left; }
-    .cv-list li { grid-template-columns: 72px minmax(0, 1fr) 40px; gap: 8px; }
-    .cv-list img, .cv-ph { width: 72px; height: 40px; }
+    .cv-head { flex-direction: column; align-items: flex-start; }
   }
 </style>
