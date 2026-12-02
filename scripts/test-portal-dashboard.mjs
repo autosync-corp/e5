@@ -45,8 +45,11 @@ const peekVehicleFn = vehicles.split('export async function peekVehicleStats')[1
 assert('dashboard peek never writes vehicle stats', peekVehicleFn.includes('hgetall') && !peekVehicleFn.includes('hincrby') && !peekVehicleFn.includes('.set(') && !peekVehicleFn.includes('.incr'));
 assert('maps generation and shop fitment paths', vehicles.includes("id: 'c8-z06'") && vehicles.includes("id: 'c7-grand-sport'") && vehicles.includes("id: 'c8-e-ray'") && vehicles.includes('parseWheelUrl') && vehicles.includes('corvetteIdFromPath'));
 assert('factory autosync thumbs not ai', vehicles.includes('api.autosyncstudio.com/vehicles') && vehicles.includes("source: 'vvs'") && vehicles.includes('i-img') && vehicles.includes('vehicles.autosyncstudio.com/webp') && !vehicles.includes('openai') && !vehicles.includes('dall-e') && !page.includes('openai'));
-assert('collecting-since empty state', page.includes('Collecting data since') && vehicles.includes("VEHICLE_STATS_STARTED = '2026-12-01'"));
+assert('collecting-since empty state', page.includes('Collecting data since') && page.includes('cv-empty') && vehicles.includes("VEHICLE_STATS_STARTED = '2026-12-01'"));
 assert('period toggle 7/30', page.includes('cvHref(7)') && page.includes('cvHref(30)') && vehicles.includes("raw === '7' ? 7 : 30"));
+assert('top corvettes sits below summary tiles', page.indexOf('class="cluster-grid"') < page.indexOf('data-tile="corvettes"') && page.indexOf('data-tile="corvettes"') > page.indexOf('data-tile="links"'));
+assert('top corvettes is a compact strip', page.includes('cv-strip') && !page.includes('cv-list') && !page.includes('cv-share'));
+assert('dashboard is a light cluster', page.includes('background: #fff') && page.includes('--card: #f6f6f7') && page.includes('--line: #e5e5e5') && page.includes('color: var(--e5-black)') && !page.includes('repeating-linear-gradient'));
 assert('public tracking is non-visual beacon', publicLayout.includes("kind: 'search'") && publicLayout.includes('/api/stats/vehicle') && publicLayout.includes('sendBeacon') && selector.includes("kind: 'lookup'") && selector.includes('@change="onVehiclePicked"') && !selector.includes('trackVehicleLookup(selectedOption'));
 assert('docs flag public tracking go-live', docs.includes('Public tracking (needs Dave go-live)') && docs.includes('e5:stats:vehicle-lookups:v1'));
 assert('slide peek never writes redis', slides.includes('export async function peekHomepageSlides') && /export async function peekHomepageSlides[\s\S]*?export async function loadHomepageSlides/.test(slides) && !/export async function peekHomepageSlides[\s\S]*?redis\.set/.test(slides.split('export async function loadHomepageSlides')[0]));
@@ -131,7 +134,8 @@ try {
   assert('dashboard cluster renders', res.status === 200 && html.includes('data-cluster') && html.includes('Dashboard'));
   assert('every nav section has a tile', html.includes('data-tile="slides"') && html.includes('data-tile="links"') && html.includes('data-tile="blog"') && html.includes('data-tile="galleries"') && html.includes('data-tile="performance"') && html.includes('data-tile="sales"') && html.includes('data-tile="corvettes"'));
   assert('tiles link to sections', html.includes('href="/portal/slides"') && html.includes('href="/portal/links"') && html.includes('href="/portal/blog"') && html.includes('href="/portal/galleries"') && html.includes('href="/portal/performance"') && html.includes('href="/portal/sales"'));
-  assert('top corvettes collecting state without redis', html.includes('Top Corvettes') && html.includes('Collecting data since December 1, 2026') && html.includes('data-cv-has="0"') && html.includes('data-cv-days="30"') && !html.includes('data-cv-id='));
+  assert('top corvettes collecting state without redis', html.includes('Top Corvettes') && html.includes('Collecting data since December 1, 2026') && html.includes('data-cv-has="0"') && html.includes('data-cv-days="30"') && !html.includes('data-cv-id=') && !html.includes('Lookups are counted when'));
+  assert('rendered dashboard is light', html.includes('#f6f6f7') && html.includes('#e5e5e5') && html.includes('#fff'));
   assert('top corvettes period links', html.includes('cv=7') && html.includes('cv=30'));
 
   const beacon = await fetch(`${BASE}/api/stats/vehicle`, {
