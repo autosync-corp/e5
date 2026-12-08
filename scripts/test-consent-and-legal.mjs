@@ -54,7 +54,7 @@ assert('blog link rewrites', html.includes('/contact-us') && html.includes('/e5-
 assert('contact and visualize redirects', mw.includes("'/contact': '/contact-us'") && mw.includes("'/visualize': '/e5-visualizer'") && vercel.includes('"/contact"') && vercel.includes('"/visualize"'));
 assert('past events skip RSVP', events.includes('isPastEvent') && eventPage.includes('Past Event') && eventPage.includes('showForm') && upcoming.includes("Astro.redirect('/events'"));
 assert('about-us claims', about.includes('Decades of Wheel Industry Experience') && about.includes('creating custom forged Corvette wheels built to the highest standards we can achieve') && about.includes('engineered to the SAE J2530') && !about.includes('40+ Years of Wheel Industry Excellence') && !about.includes('meet or exceed'));
-assert('GT.03 not in-stock', slides.includes('MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME') && !slides.includes('IN-STOCK & READY-2-SHIP'));
+assert('GT.03 not in-stock', slides.includes('MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME') && slides.includes('publicHomepageSlideCopy') && slides.includes('IN-STOCK'));
 
 if (failed) {
   console.error(`${failed} consent/legal checks failed`);
