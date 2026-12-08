@@ -26,9 +26,16 @@ export async function getAllEvents(): Promise<any[]> {
   }
 }
 
+export function isPastEvent(event: { startAt?: string } | null | undefined): boolean {
+  if (!event?.startAt) return false;
+  const start = new Date(event.startAt);
+  if (Number.isNaN(start.getTime())) return false;
+  return start.getTime() < Date.now();
+}
+
 export async function getActiveEvent(): Promise<any | null> {
   const events = await getAllEvents();
-  return events.find(e => e.active) || null;
+  return events.find((e) => e.active && !isPastEvent(e)) || null;
 }
 
 export async function getEventBySlug(slug: string): Promise<any | null> {

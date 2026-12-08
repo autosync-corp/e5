@@ -216,7 +216,7 @@ const getItemPrice = (item: CartItem) => {
 
           <!-- Free Shipping Message -->
           <p class="font-excon text-[13px] text-black/70 text-center leading-[20px]">
-            FREE SHIPPING ON ALL COMPLETE SETS
+            FREE SHIPPING ON QUALIFYING ORDERS*
           </p>
         </div>
       </div>

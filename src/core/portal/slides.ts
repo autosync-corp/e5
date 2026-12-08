@@ -125,12 +125,12 @@ export function seedHomepageSlides(): HomepageSlide[] {
       hidden: false,
       stem: 'gt03-black',
       imageUrl: '',
-      alt: 'Black C8 Corvette Z06 fitted with in-stock E5 GT.03 wheels',
+      alt: 'Black C8 Corvette Z06 fitted with E5 GT.03 wheels',
       kicker: 'GT FORGED',
       title: 'GT.03',
       subtitle: '',
       code: '',
-      body: 'IN-STOCK & READY-2-SHIP',
+      body: 'MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME',
       script: '',
       credits: '',
       cta: 'EXPLORE GT.03',
@@ -264,8 +264,18 @@ function parseSlidesDoc(raw: unknown): HomepageSlide[] | null {
   return slides;
 }
 
+const GT03_IN_STOCK_RE = /IN-STOCK\s*&?\s*READY-2-SHIP/i;
+const GT03_LEAD_TIME = 'MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME';
+
+function publicHomepageSlideCopy(slide: HomepageSlide): HomepageSlide {
+  const href = slide.href || '';
+  const isGt03 = slide.id === 'gt03-stock' || href.includes('/wheels/gt-03');
+  if (!isGt03 || !GT03_IN_STOCK_RE.test(slide.body || '')) return slide;
+  return { ...slide, body: GT03_LEAD_TIME };
+}
+
 export function visibleHomepageSlides(slides: HomepageSlide[]): HomepageSlide[] {
-  return slides.filter((slide) => !slide.hidden);
+  return slides.filter((slide) => !slide.hidden).map(publicHomepageSlideCopy);
 }
 
 export function toPublicSlide(slide: HomepageSlide): PublicHomepageSlide {

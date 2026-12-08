@@ -4,6 +4,7 @@ import '@/assets/fonts/fonts.css';
 import Footer from '@/core/components/Footer.astro';
 import EventNavHeader from '@/core/components/EventNavHeader.astro';
 import { fetchWheels } from '@/core/services/ProductService';
+import { isPastEvent } from '@/core/services/EventsService';
 import { SITE_URL } from '@/core/constants/Site.ts';
 
 export interface Props {
@@ -12,6 +13,8 @@ export interface Props {
 }
 
 const { event, canonicalPath } = Astro.props;
+const past = isPastEvent(event);
+const showForm = !past && event.hasForm !== false;
 
 const siteUrl = SITE_URL;
 
@@ -79,11 +82,11 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{event.title} — RSVP</title>
-  <meta name="description" content={`RSVP for ${event.title} on ${event.dateLabel}`} />
+  <title>{past ? `${event.title} — Past Event` : `${event.title} — RSVP`}</title>
+  <meta name="description" content={past ? `${event.title} took place on ${event.dateLabel}.` : `RSVP for ${event.title} on ${event.dateLabel}`} />
   <link rel="canonical" href={`${siteUrl}${canonicalPath}`} />
-  <meta property="og:title" content={`${event.title} — RSVP`} />
-  <meta property="og:description" content={`Join us ${event.dateLabel}`} />
+  <meta property="og:title" content={past ? `${event.title} — Past Event` : `${event.title} — RSVP`} />
+  <meta property="og:description" content={past ? `This event took place on ${event.dateLabel}.` : `Join us ${event.dateLabel}`} />
   <meta property="og:url" content={`${siteUrl}${canonicalPath}`} />
   <meta property="og:type" content="website" />
   <style>
@@ -139,6 +142,7 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
       color: rgba(0,0,0,0.8);
       margin-bottom: 18px;
     }
+    .event-body a { color: #d31d25; }
     .event-date {
       font-family: 'Franklin Gothic Heavy', sans-serif;
       font-weight: 400;
@@ -303,7 +307,9 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
     }
 
   </style>
-  <script is:inline src={`https://www.google.com/recaptcha/enterprise.js?render=${import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY}`}></script>
+  {showForm && (
+    <script is:inline src={`https://www.google.com/recaptcha/enterprise.js?render=${import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY}`}></script>
+  )}
 </head>
 <body>
 <div class="rsvp-page">
@@ -321,8 +327,15 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
 
   <!-- Event Details -->
   <div class="content">
-    <span class="label-tag">Upcoming Event</span>
+    <span class="label-tag">{past ? 'Past Event' : 'Upcoming Event'}</span>
     <h1 class="event-title">{event.title}</h1>
+    {past && (
+      <div class="event-body">
+        <p style="text-align:center;">
+          This event took place on September 26, 2026. Thank you to everyone who joined us. <a href="/events">See upcoming events →</a>
+        </p>
+      </div>
+    )}
 
     <div class="event-body">
       {(event.description || []).map((p: string) => <p>{p}</p>)}
@@ -347,7 +360,7 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
   </div>
 
   <!-- RSVP Form -->
-  {event.hasForm !== false && (
+  {showForm && (
     <div class="rsvp-section">
       <div id="formWrap">
         <span class="rsvp-label">RSVP Below</span>
@@ -549,9 +562,12 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
   <!-- Footer — global component, outside rsvp-page scope -->
   <Footer />
 
+  {showForm && (
   <script define:vars={{ eventSlug: event.slug, generationTrimMap, wheelFinishMap, recaptchaSiteKey: import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY }}>
     // @ts-nocheck
     const form = document.getElementById('rsvpForm');
+    if (!form) { /* no RSVP on past events */ }
+    else {
 
     function getRecaptchaToken(action) {
       return new Promise((resolve, reject) => {
@@ -686,6 +702,8 @@ const cascadeWheel = event.showWheelDropdown && event.showFinishDropdown;
         }
       });
     }
+    }
   </script>
+  )}
 </body>
 </html>

@@ -7,8 +7,10 @@ import {
 } from '@/core/constants/App.ts';
 import {
   ABOUT_ROUTE,
+  ACCESSIBILITY_ROUTE,
   CATALOG_ROUTE,
   CONTACT_ROUTE,
+  DO_NOT_SELL_ROUTE,
   GALLERY_VEHICLES_ROUTE,
   GALLERY_WHEELS_ROUTE,
   GENERATIONS_ROUTE,
@@ -344,6 +346,8 @@ export function seedSiteNav(): SiteNav {
       legal: [
         { id: 'terms', label: 'TERMS & CONDITIONS', href: TERMS_ROUTE, hidden: false },
         { id: 'privacy', label: 'PRIVACY POLICY', href: PRIVACY_ROUTE, hidden: false },
+        { id: 'accessibility', label: 'ACCESSIBILITY', href: ACCESSIBILITY_ROUTE, hidden: false },
+        { id: 'do-not-sell', label: 'DO NOT SELL OR SHARE MY PERSONAL INFORMATION', href: DO_NOT_SELL_ROUTE, hidden: false },
       ],
     },
   };

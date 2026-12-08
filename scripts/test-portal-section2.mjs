@@ -37,7 +37,7 @@ const docs = read('docs/PORTAL.md');
 assert('slides section is ready', sections.includes("slug: 'slides'") && sections.includes('ready: true'));
 assert('dedicated slides editor page', slidesPage.includes('Homepage Slides') && slidesPage.includes('data-save') && slidesPage.includes('data-upload'));
 assert('redis key is e5:portal:slides', seed.includes("SLIDES_REDIS_KEY = 'e5:portal:slides'"));
-assert('seed matches current banners', seed.includes('BLACK FRIDAY SALE') && seed.includes('E5 IMMERSIVE GALLERY') && seed.includes('IN-STOCK & READY-2-SHIP') && seed.includes('WATCH THE FILM'));
+assert('seed matches current banners', seed.includes('BLACK FRIDAY SALE') && seed.includes('E5 IMMERSIVE GALLERY') && seed.includes('MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME') && seed.includes('WATCH THE FILM'));
 assert('seed on first redis read', seed.includes('nx: true') && seed.includes('seedHomepageSlides'));
 assert('fallback when redis errors', seed.includes("source: 'seed'") && seed.includes('catch'));
 assert('validation rejects javascript hrefs', seed.includes('javascript') && seed.includes('isAllowedSlideHref'));
@@ -109,7 +109,7 @@ try {
 
   const home = await fetch(`${BASE}/`);
   const homeHtml = await home.text();
-  assert('homepage still has four seed slides', homeHtml.includes('BLACK FRIDAY SALE') && homeHtml.includes('E5 IMMERSIVE GALLERY') && homeHtml.includes('READY-2-SHIP') && homeHtml.includes('WATCH THE FILM'));
+  assert('homepage still has four seed slides', homeHtml.includes('BLACK FRIDAY SALE') && homeHtml.includes('E5 IMMERSIVE GALLERY') && homeHtml.includes('ESTIMATED 6-WEEK LEAD TIME') && homeHtml.includes('WATCH THE FILM'));
   assert('homepage still has one H1', (homeHtml.match(/<h1\b/g) || []).length === 1);
   assert('homepage still has poster lightbox', homeHtml.includes('data-film-open') && homeHtml.includes('e5-poster-grid'));
 

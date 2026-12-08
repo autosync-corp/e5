@@ -36,8 +36,15 @@ import {
     WHEELS_GT_01_ROUTE,
 } from "@/core/constants/Routes.ts";
 import { SITE_URL } from '@/core/constants/Site.ts';
+import {
+  peekHomepageSlides,
+  visibleHomepageSlides,
+} from '@/core/portal/slides.ts';
 
 const baseUrl = SITE_URL;
+const { slides: homeSlides } = await peekHomepageSlides();
+const firstHomeSlide = visibleHomepageSlides(homeSlides)[0];
+const firstOverride = firstHomeSlide?.imageUrl || '';
 const title = 'E5 Wheels | Exclusively Engineered for Corvettes';
 const description = 'E5 Wheels designs forged and flow-formed wheels exclusively for Corvette C5, C6, C7, and C8. Precision fitment, hub-centric.';
 const canonicalUrl = `${baseUrl}/`;
@@ -107,34 +114,44 @@ const homeSeries = [
 ---
 
 <MainLayout title={title} description={description} canonical={canonicalUrl}>
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    type="image/avif"
-    imagesrcset="/assets/images/banner/bf-sale-400.avif 400w, /assets/images/banner/bf-sale-600.avif 600w, /assets/images/banner/bf-sale-800.avif 800w"
-    imagesizes="100vw"
-    media="(max-width: 1023px)"
-    fetchpriority="high"
-  />
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    type="image/avif"
-    href="/assets/images/banner/bf-sale-1280.avif"
-    media="(min-width: 1024px) and (max-width: 1599px)"
-    fetchpriority="high"
-  />
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    type="image/avif"
-    href="/assets/images/banner/bf-sale-1920.avif"
-    media="(min-width: 1600px)"
-    fetchpriority="high"
-  />
+  <Fragment slot="head">
+    {firstOverride ? (
+      <link
+        rel="preload"
+        as="image"
+        href={firstOverride}
+        fetchpriority="high"
+      />
+    ) : (
+      <>
+        <link
+          rel="preload"
+          as="image"
+          type="image/avif"
+          imagesrcset="/assets/images/banner/bf-sale-400.avif 400w, /assets/images/banner/bf-sale-600.avif 600w, /assets/images/banner/bf-sale-800.avif 800w"
+          imagesizes="100vw"
+          media="(max-width: 1023px)"
+          fetchpriority="high"
+        />
+        <link
+          rel="preload"
+          as="image"
+          type="image/avif"
+          href="/assets/images/banner/bf-sale-1280.avif"
+          media="(min-width: 1024px) and (max-width: 1599px)"
+          fetchpriority="high"
+        />
+        <link
+          rel="preload"
+          as="image"
+          type="image/avif"
+          href="/assets/images/banner/bf-sale-1920.avif"
+          media="(min-width: 1600px)"
+          fetchpriority="high"
+        />
+      </>
+    )}
+  </Fragment>
   <div class="w-full h-full">
     <BannerSlider />
 
