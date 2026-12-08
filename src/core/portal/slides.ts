@@ -130,7 +130,7 @@ export function seedHomepageSlides(): HomepageSlide[] {
       title: 'GT.03',
       subtitle: '',
       code: '',
-      body: 'IN-STOCK & READY-2-SHIP',
+      body: 'MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME',
       script: '',
       credits: '',
       cta: 'EXPLORE GT.03',

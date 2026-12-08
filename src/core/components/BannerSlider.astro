@@ -3,12 +3,15 @@ import CtaLink from '@/core/components/CtaLink.astro';
 import { bannerPicture, gt03LaydownPicture } from '@/core/utils/responsiveSrc';
 import { E5_LOGO_WHITE_NAV, E5_LOGO_WHITE_NAV_SRCSET } from '@/core/constants/App.ts';
 import {
-  DEFAULT_HOMEPAGE_SLIDES,
+  peekHomepageSlides,
   slidesFingerprint,
+  visibleHomepageSlides,
 } from '@/core/portal/slides.ts';
 
 const FILM_VIDEO_ID = '2zk8Sdi3Yh8';
-const slidesSeedFp = slidesFingerprint(DEFAULT_HOMEPAGE_SLIDES);
+const { slides: loadedSlides } = await peekHomepageSlides();
+const slides = visibleHomepageSlides(loadedSlides);
+const slidesSeedFp = slidesFingerprint(loadedSlides);
 
 const vizFrames = [
   { stem: 'viz-01', caption: 'Torch Red · Daytona Gloss Black', alt: 'C8 Stingray Torch Red with Daytona Gloss Black wheels in the E5 Immersive Gallery' },
@@ -24,7 +27,6 @@ const LAZY_PIXEL =
 // Seed copy lives in src/core/portal/slides.ts (Redis e5:portal:slides).
 // Poster vehicle: 2018-c7-grand-sport-black-with-e5-daytona-bronze-brushed-tint-wheels
 // Poster-print grade: scripts/generate-banner-poster.py
-const slides = DEFAULT_HOMEPAGE_SLIDES;
 ---
 
 <section
@@ -41,12 +43,15 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
       {slides.map((slide, index) => {
         const pic = bannerPicture(slide.stem);
         const eager = index === 0;
+        const overrideUrl = slide.imageUrl || '';
+        const showOverride = Boolean(overrideUrl);
+        const useLocalPicture = eager && !showOverride;
         const isFilm = slide.layout === 'film';
         const isViz = slide.layout === 'viz';
         const isLaydown = slide.layout === 'laydown';
         return (
           <div
-            class:list={['e5-banner-slide', isLaydown && 'is-split', isFilm && 'is-poster']}
+            class:list={['e5-banner-slide', isLaydown && 'is-split', isFilm && 'is-poster', showOverride && 'is-static-image']}
             data-slide={index}
             data-slide-id={slide.id}
             data-layout={slide.layout}
@@ -70,22 +75,22 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
                       {framePic.avif && (
                         <source
                           type="image/avif"
-                          srcset={frameEager ? framePic.avif : undefined}
-                          data-srcset={frameEager ? undefined : framePic.avif}
+                          srcset={frameEager && !showOverride ? framePic.avif : undefined}
+                          data-srcset={frameEager && !showOverride ? undefined : framePic.avif}
                           sizes={framePic.sizes}
                         />
                       )}
                       {framePic.webp && (
                         <source
                           type="image/webp"
-                          srcset={frameEager ? framePic.webp : undefined}
-                          data-srcset={frameEager ? undefined : framePic.webp}
+                          srcset={frameEager && !showOverride ? framePic.webp : undefined}
+                          data-srcset={frameEager && !showOverride ? undefined : framePic.webp}
                           sizes={framePic.sizes}
                         />
                       )}
                       <img
-                        src={frameEager ? framePic.src : LAZY_PIXEL}
-                        data-src={frameEager ? undefined : framePic.src}
+                        src={frameEager && !showOverride ? framePic.src : LAZY_PIXEL}
+                        data-src={frameEager && !showOverride ? undefined : framePic.src}
                         alt={frame.alt}
                         width="1280"
                         height="720"
@@ -102,32 +107,45 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
                 {pic.avif && (
                   <source
                     type="image/avif"
-                    srcset={eager ? pic.avif : undefined}
-                    data-srcset={eager ? undefined : pic.avif}
+                    srcset={useLocalPicture ? pic.avif : undefined}
+                    data-srcset={useLocalPicture ? undefined : pic.avif}
                     sizes={pic.sizes}
                   />
                 )}
                 {pic.webp && (
                   <source
                     type="image/webp"
-                    srcset={eager ? pic.webp : undefined}
-                    data-srcset={eager ? undefined : pic.webp}
+                    srcset={useLocalPicture ? pic.webp : undefined}
+                    data-srcset={useLocalPicture ? undefined : pic.webp}
                     sizes={pic.sizes}
                   />
                 )}
                 <img
-                  src={eager ? pic.src : LAZY_PIXEL}
-                  data-src={eager ? undefined : pic.src}
+                  src={useLocalPicture ? pic.src : LAZY_PIXEL}
+                  data-src={useLocalPicture ? undefined : pic.src}
                   alt={slide.alt}
                   width="1280"
                   height="720"
-                  decoding={eager ? 'sync' : 'async'}
-                  fetchpriority={eager ? 'high' : 'low'}
-                  loading={eager ? 'eager' : 'lazy'}
+                  decoding={useLocalPicture ? 'sync' : 'async'}
+                  fetchpriority={useLocalPicture ? 'high' : 'low'}
+                  loading={useLocalPicture ? 'eager' : 'lazy'}
                 />
               </picture>
             )}
-            <img class="e5-banner-override" data-banner-override hidden alt="" width="1280" height="720" decoding="async" />
+            <img
+              class="e5-banner-override"
+              data-banner-override
+              src={showOverride && eager ? overrideUrl : undefined}
+              data-src={showOverride && !eager ? overrideUrl : undefined}
+              hidden={!showOverride}
+              alt={showOverride ? slide.alt : ''}
+              width="1280"
+              height="720"
+              sizes="100vw"
+              decoding={showOverride && eager ? 'sync' : 'async'}
+              fetchpriority={showOverride && eager ? 'high' : 'low'}
+              loading={showOverride && eager ? 'eager' : 'lazy'}
+            />
             {isLaydown && gt03Laydown && (
               <div class="e5-banner-laydown">
                 <picture>
@@ -345,14 +363,18 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
 
     function hydrateLazyMedia(scope) {
       if (!scope) return;
-      var sources = scope.querySelectorAll('source[data-srcset]');
-      for (var s = 0; s < sources.length; s++) {
-        if (!sources[s].getAttribute('srcset')) {
-          sources[s].setAttribute('srcset', sources[s].getAttribute('data-srcset'));
+      var skipLocal = scope.classList && scope.classList.contains('is-static-image');
+      if (!skipLocal) {
+        var sources = scope.querySelectorAll('source[data-srcset]');
+        for (var s = 0; s < sources.length; s++) {
+          if (!sources[s].getAttribute('srcset')) {
+            sources[s].setAttribute('srcset', sources[s].getAttribute('data-srcset'));
+          }
         }
       }
       var imgs = scope.querySelectorAll('img[data-src]');
       for (var m = 0; m < imgs.length; m++) {
+        if (skipLocal && !imgs[m].hasAttribute('data-banner-override')) continue;
         imgs[m].setAttribute('src', imgs[m].getAttribute('data-src'));
         imgs[m].removeAttribute('data-src');
       }
@@ -561,19 +583,33 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
       if (name !== 'body') node.textContent = text || '';
     }
 
-    function applyOverride(el, url, alt) {
+    function applyOverride(el, url, alt, high) {
       var override = el.querySelector('[data-banner-override]');
       if (!override) return;
       if (!url) {
         el.classList.remove('is-static-image');
         override.hidden = true;
         override.removeAttribute('src');
+        override.removeAttribute('data-src');
+        override.setAttribute('fetchpriority', 'low');
+        override.setAttribute('loading', 'lazy');
         return;
       }
       el.classList.add('is-static-image');
       override.hidden = false;
-      override.src = url;
       override.alt = alt || '';
+      if (high) {
+        override.src = url;
+        override.removeAttribute('data-src');
+        override.setAttribute('fetchpriority', 'high');
+        override.setAttribute('loading', 'eager');
+        override.setAttribute('decoding', 'sync');
+      } else {
+        if (!override.getAttribute('src')) override.setAttribute('data-src', url);
+        else override.src = url;
+        override.setAttribute('fetchpriority', 'low');
+        override.setAttribute('loading', 'lazy');
+      }
     }
 
     function rebuildDots(items) {
@@ -590,7 +626,7 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
       }
     }
 
-    function fillSlide(el, slide) {
+    function fillSlide(el, slide, high) {
       setField(el, 'kicker', slide.kicker);
       setField(el, 'title', slide.title);
       setField(el, 'subtitle', slide.subtitle);
@@ -608,7 +644,7 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
       if (link && slide.href) link.setAttribute('href', slide.href);
       var img = el.querySelector('.e5-banner-picture img');
       if (img && slide.alt) img.setAttribute('alt', slide.alt);
-      applyOverride(el, slide.imageUrl || '', slide.alt || '');
+      applyOverride(el, slide.imageUrl || '', slide.alt || '', high);
     }
 
     function applyLiveSlides(payload) {
@@ -636,7 +672,7 @@ const slides = DEFAULT_HOMEPAGE_SLIDES;
         if (!el) continue;
         el.setAttribute('data-slide-id', slide.id);
         el.setAttribute('data-layout', slide.layout || el.getAttribute('data-layout') || 'promo');
-        fillSlide(el, slide);
+        fillSlide(el, slide, s === 0);
         track.appendChild(el);
         used[slide.id] = true;
       }

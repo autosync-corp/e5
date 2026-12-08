@@ -2085,7 +2085,7 @@ onMounted(() => {
 
           <!-- Free Shipping Notice -->
           <p class="text-xl font-['Excon_Variable'] text-black/70 pt-8">
-            FREE SHIPPING ON ALL COMPLETE SETS
+            FREE SHIPPING ON QUALIFYING ORDERS*
           </p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import {
   decodeEntities,
   isAllowedImageSrc,
   renderMarkdown,
+  rewriteLegacySiteHrefs,
   sanitizeHtml,
   stripTags,
 } from '@/core/portal/html.ts';
@@ -175,7 +176,7 @@ function mapWp(wp: WpPost): PublicPost | null {
     modified,
     coverUrl: cover.url,
     coverAlt: cover.alt || decodeEntities(stripTags(titleHtml)),
-    bodyHtml,
+    bodyHtml: rewriteLegacySiteHrefs(bodyHtml),
     source: 'wordpress',
   };
 }
@@ -251,8 +252,9 @@ function parseStored(raw: unknown): StoredPost | null {
 
 function storedToPublic(post: StoredPost): PublicPost {
   const titleText = decodeEntities(stripTags(post.title)) || post.title;
-  const bodyHtml =
-    post.bodyMode === 'markdown' ? sanitizeHtml(post.bodyHtml, 'strict') : sanitizeHtml(post.bodyHtml, 'preserve');
+  const bodyHtml = rewriteLegacySiteHrefs(
+    post.bodyMode === 'markdown' ? sanitizeHtml(post.bodyHtml, 'strict') : sanitizeHtml(post.bodyHtml, 'preserve'),
+  );
   return {
     slug: post.slug,
     titleHtml: escapeForHtml(titleText),

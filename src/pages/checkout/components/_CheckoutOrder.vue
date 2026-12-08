@@ -977,7 +977,7 @@ onMounted(async () => {
         </div>
 
         <div class="e5CheckoutOrderRow">
-          <span class="e5CheckoutOrderLabel">Free Shipping</span>
+          <span class="e5CheckoutOrderLabel">Free shipping on qualifying orders*</span>
           <span class="e5CheckoutOrderValue">$0.00</span>
         </div>
 

@@ -1,6 +1,7 @@
 /**
  * Load third-party scripts after first paint so they stay off the critical path.
  * IDs are read from <html data-*> attributes set by MainLayout.
+ * GA4 / GTM / Meta Pixel load only after cookie consent (Accept). GPC keeps them off.
  * Bundled via Vite `?url` so the file is hashed under /_astro with a long cache.
  */
 (function () {
@@ -18,7 +19,15 @@
     document.head.appendChild(l);
   }
 
+  function consentAllowsTracking() {
+    if (window.E5Consent && typeof window.E5Consent.effective === 'function') {
+      return window.E5Consent.effective() === 'accepted';
+    }
+    return false;
+  }
+
   function loadTracking() {
+    if (!consentAllowsTracking()) return;
     var root = document.documentElement;
     var gaId = root.getAttribute('data-ga-id');
     var gtmId = root.getAttribute('data-gtm-id');
@@ -33,6 +42,12 @@
 
     if (gaId && !window.__e5GaLoaded) {
       window.__e5GaLoaded = true;
+      window.dataLayer = window.dataLayer || [];
+      if (typeof window.gtag !== 'function') {
+        window.gtag = function () { window.dataLayer.push(arguments); };
+      }
+      window.gtag('js', new Date());
+      window.gtag('config', gaId);
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + gaId);
     }
 
@@ -67,8 +82,6 @@
     }
   }
 
-  // Blog fonts can wait for idle. Tracking is interaction-gated so Lighthouse
-  // does not pull GTM / gtag / Facebook (those dominate TBT and TTI).
   if ('requestIdleCallback' in window) {
     requestIdleCallback(loadBlogFonts, { timeout: 3000 });
   } else if (document.readyState === 'complete') {
@@ -77,13 +90,6 @@
     window.addEventListener('load', loadBlogFonts);
   }
 
-  function onInteract() {
-    loadTracking();
-    window.removeEventListener('pointerdown', onInteract);
-    window.removeEventListener('keydown', onInteract);
-    window.removeEventListener('touchstart', onInteract);
-  }
-  window.addEventListener('pointerdown', onInteract, { passive: true });
-  window.addEventListener('keydown', onInteract);
-  window.addEventListener('touchstart', onInteract, { passive: true });
+  window.addEventListener('e5-consent-change', loadTracking);
+  if (consentAllowsTracking()) loadTracking();
 })();

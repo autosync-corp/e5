@@ -254,6 +254,13 @@ function sanitizeAttrs(tag: string, raw: string, mode: SanitizeMode): string {
   return parts.length ? ` ${parts.join(' ')}` : '';
 }
 
+export function rewriteLegacySiteHrefs(html: string): string {
+  if (!html) return html;
+  return html
+    .replace(/href=(["'])(?:https?:\/\/(?:www\.)?e5wheels\.com)?\/contact\/?\1/gi, 'href=$1/contact-us$1')
+    .replace(/href=(["'])(?:https?:\/\/(?:www\.)?e5wheels\.com)?\/visualize\/?\1/gi, 'href=$1/e5-visualizer$1');
+}
+
 export function sanitizeHtml(html: string, mode: SanitizeMode = 'strict'): string {
   if (!html) return '';
   const allowed = mode === 'strict' ? STRICT_TAGS : PRESERVE_TAGS;

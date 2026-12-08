@@ -1,0 +1,214 @@
+---
+import { PRIVACY_ROUTE } from '@/core/constants/Routes.ts';
+---
+
+<div
+  id="e5-cookie-banner"
+  class="e5-cookie-banner"
+  hidden
+  role="region"
+  aria-label="Cookie consent"
+  aria-labelledby="e5-cookie-title"
+  aria-describedby="e5-cookie-copy"
+>
+  <div class="e5-cookie-inner">
+    <p id="e5-cookie-title" class="e5-cookie-title">We use cookies.</p>
+    <p id="e5-cookie-copy" class="e5-cookie-copy">
+      With your OK, we use Google Analytics and the Meta Pixel to understand how the Site is used and to measure our ads. They stay off until you accept.
+    </p>
+    <p id="e5-cookie-gpc" class="e5-cookie-copy" hidden>
+      Your browser sent a Global Privacy Control (GPC) signal, so analytics and advertising cookies stay off.
+    </p>
+    <div class="e5-cookie-actions">
+      <button type="button" class="e5-cookie-accept" data-cookie-accept>Accept</button>
+      <button type="button" class="e5-cookie-decline" data-cookie-decline>Decline</button>
+      <a href={PRIVACY_ROUTE} class="e5-cookie-privacy">Privacy Policy</a>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var KEY = 'e5_consent';
+    var MAX_AGE = 60 * 60 * 24 * 365;
+    var banner = document.getElementById('e5-cookie-banner');
+    var gpcNote = document.getElementById('e5-cookie-gpc');
+
+    function hasGpc() {
+      try {
+        return navigator.globalPrivacyControl === true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function readStored() {
+      try {
+        var v = localStorage.getItem(KEY);
+        if (v === 'accepted' || v === 'declined') return v;
+      } catch (e) {}
+      try {
+        var match = document.cookie.match(/(?:^|; )e5_consent=([^;]*)/);
+        var c = match ? decodeURIComponent(match[1]) : '';
+        if (c === 'accepted' || c === 'declined') return c;
+      } catch (e) {}
+      return null;
+    }
+
+    function writeStored(value) {
+      try {
+        localStorage.setItem(KEY, value);
+      } catch (e) {}
+      try {
+        document.cookie = KEY + '=' + value + '; Path=/; Max-Age=' + MAX_AGE + '; SameSite=Lax';
+      } catch (e) {}
+    }
+
+    function effective() {
+      if (hasGpc()) return 'declined';
+      return readStored();
+    }
+
+    function emit(value) {
+      try {
+        window.dispatchEvent(new CustomEvent('e5-consent-change', { detail: { value: value } }));
+      } catch (e) {}
+    }
+
+    function hideBanner() {
+      if (banner) banner.hidden = true;
+    }
+
+    function showBanner() {
+      if (!banner) return;
+      if (gpcNote) gpcNote.hidden = !hasGpc();
+      banner.hidden = false;
+    }
+
+    function set(value) {
+      if (value !== 'accepted' && value !== 'declined') return;
+      if (value === 'accepted' && hasGpc()) value = 'declined';
+      writeStored(value);
+      hideBanner();
+      emit(effective());
+    }
+
+    window.E5Consent = {
+      key: KEY,
+      hasGpc: hasGpc,
+      get: readStored,
+      effective: effective,
+      set: set,
+      openBanner: showBanner,
+      closeBanner: hideBanner
+    };
+
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-cookie-settings]') : null;
+      if (!t) return;
+      e.preventDefault();
+      showBanner();
+    });
+
+    if (banner) {
+      var accept = banner.querySelector('[data-cookie-accept]');
+      var decline = banner.querySelector('[data-cookie-decline]');
+      if (accept) accept.addEventListener('click', function () { set('accepted'); });
+      if (decline) decline.addEventListener('click', function () { set('declined'); });
+    }
+
+    var choice = readStored();
+    if (hasGpc() && choice !== 'declined') {
+      writeStored('declined');
+      emit('declined');
+      hideBanner();
+      return;
+    }
+    if (!choice) showBanner();
+  })();
+</script>
+
+<style>
+  .e5-cookie-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2147482000;
+    background: #ffffff;
+    color: #141414;
+    border-top: 1px solid #e6e6e6;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+    font-family: 'Franklin Gothic Book', sans-serif;
+  }
+  .e5-cookie-banner[hidden] {
+    display: none;
+  }
+  .e5-cookie-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 24px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .e5-cookie-title {
+    margin: 0;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+  }
+  .e5-cookie-copy {
+    margin: 0;
+    flex: 1 1 280px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #333;
+  }
+  .e5-cookie-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .e5-cookie-accept,
+  .e5-cookie-decline {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #141414;
+    font-family: 'Franklin Gothic Demi', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .e5-cookie-accept {
+    background: #d31d25;
+    border-color: #d31d25;
+    color: #fff;
+  }
+  .e5-cookie-decline {
+    background: #fff;
+    color: #141414;
+  }
+  .e5-cookie-accept:hover,
+  .e5-cookie-accept:focus-visible {
+    background: #b01820;
+    border-color: #b01820;
+  }
+  .e5-cookie-decline:hover,
+  .e5-cookie-decline:focus-visible {
+    background: #141414;
+    color: #fff;
+  }
+  .e5-cookie-privacy {
+    color: #d31d25;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>

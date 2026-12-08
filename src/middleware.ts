@@ -20,6 +20,8 @@ const GONE = new Set([
 const PATH_REDIRECTS: Record<string, string> = {
   '/pending': '/',
   '/registration': '/wheel-registration',
+  '/contact': '/contact-us',
+  '/visualize': '/e5-visualizer',
   '/visualize-test': '/visualizer',
   '/community': '/events/upcoming',
   '/racing': '/events/upcoming',

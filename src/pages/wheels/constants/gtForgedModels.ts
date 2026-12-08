@@ -89,7 +89,7 @@ function gtModel(opts: {
     h1: `${brandName} CORVETTE WHEELS`,
     seriesLogo: { src: GT_FORGED_LOGO, alt: 'GT Forged' },
     nameWordmark: { src: nameWordmark, alt: brandName },
-    exclusive: 'MADE TO ORDER · 6 WEEK LEAD TIME',
+    exclusive: 'MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME',
     title: `${brandName} Corvette Wheels | E5 Wheels`,
     description: `${brandName} Corvette wheels in Brushed Aluminum, Gloss Black, and Satin Black. Catalog sizes 19x9 +35mm through 21x13 +20mm. Complete sets from $4,900.`,
     canonicalPath: `/wheels/${slug}`,

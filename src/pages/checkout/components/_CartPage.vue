@@ -447,7 +447,7 @@ onMounted(async () => {
                 <div class="font-['Franklin_Gothic_Book'] text-sm text-black">
                   <div>Shipping</div>
                   <div class="flex flex-col gap-1 mt-2 text-xs">
-                    <span class="font-['Franklin_Gothic_Medium'] text-black">FREE SHIPPING</span>
+                    <span class="font-['Franklin_Gothic_Medium'] text-black">FREE SHIPPING ON QUALIFYING ORDERS*</span>
                     <span class="font-['Franklin_Gothic_Book'] text-gray-600">Shipping to FL.</span>
                     <a href="#" class="font-['Franklin_Gothic_Book'] text-e5-red underline text-[11px]">Change Address</a>
                   </div>
