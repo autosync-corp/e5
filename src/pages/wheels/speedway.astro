@@ -21,6 +21,7 @@ import {
     SPEEDWAY_TITANIUM_BRUSHED, SPEEDWAY_VETTE_GALLERY_1, SPEEDWAY_VETTE_GALLERY_2, SPEEDWAY_VETTE_GALLERY_3,
 } from "@/pages/wheels/constants/Wheels.ts";
 import CtaLink from '@/core/components/CtaLink.astro';
+import ConfigureButton from '@/core/components/ConfigureButton.astro';
 import BannerFullWidthWithLegend from "@/core/components/BannerFullWidthWithLegend.vue";
 import {Orientations} from "@/core/types/App.ts";
 import ImageWithLegend from "@/core/components/ImageWithLegend.vue";
@@ -140,7 +141,7 @@ const breadcrumbSchema = JSON.stringify({
         </div>
 
         <!-- Shop Speedway Button -->
-        <div class="text-center mt-12">
+        <div class="text-center mt-12 flex flex-col items-center gap-3">
             <div class="inline-block uppercase px-16">
                 <CtaLink primary href={shopSpeedwayUrl}>
                     <span>
@@ -149,6 +150,7 @@ const breadcrumbSchema = JSON.stringify({
                     </span>
                 </CtaLink>
             </div>
+            <ConfigureButton slug="speedway" variant="cta" />
         </div>
     </section>
 

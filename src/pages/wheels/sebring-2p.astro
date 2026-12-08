@@ -29,6 +29,7 @@ import {
     SPEEDWAY_TITANIUM_BRUSHED_TINT_BEAUTY_LEFT,
 } from "@/pages/wheels/constants/Wheels.ts";
 import CtaLink from '@/core/components/CtaLink.astro';
+import ConfigureButton from '@/core/components/ConfigureButton.astro';
 import BannerFullWidthWithLegend from "@/core/components/BannerFullWidthWithLegend.vue";
 import {Orientations} from "@/core/types/App.ts";
 import ImageWithLegend from "@/core/components/ImageWithLegend.vue";
@@ -162,12 +163,13 @@ const breadcrumbSchema = JSON.stringify({
             </a>
         </div>
 
-        <div class="text-center mt-12">
+        <div class="text-center mt-12 flex flex-col items-center gap-3">
             <CtaLink primary class="px-16" href={shopSebring2pUrl}>
                 <span>
                     SHOP {SEBRING_2P_BRAND_NAME}
                 </span>
             </CtaLink>
+            <ConfigureButton slug="sebring-2p" variant="cta" />
         </div>
     </section>
 

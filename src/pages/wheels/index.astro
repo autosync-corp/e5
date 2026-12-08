@@ -42,6 +42,7 @@ import {
     GT04_WORDMARK,
 } from "@/pages/wheels/constants/Wheels.ts";
 import { SITE_URL } from '@/core/constants/Site.ts';
+import ConfigureButton from '@/core/components/ConfigureButton.astro';
 
 const baseUrl = SITE_URL;
 const title = 'Corvette Wheels Collection | E5 Wheels';
@@ -49,10 +50,10 @@ const description = 'Browse our complete collection of Form Forged, 2P Forged, E
 const canonicalUrl = `${baseUrl}/wheels`;
 
 const gtCards = [
-    { name: 'GT.01', image: GT01_BRUSHED_ALUMINUM_CARD, wordmark: GT01_WORDMARK, href: WHEELS_GT_01_ROUTE, cta: 'EXPLORE GT.01' },
-    { name: 'GT.02', image: GT02_BRUSHED_ALUMINUM_CARD, wordmark: GT02_WORDMARK, href: WHEELS_GT_02_ROUTE, cta: 'EXPLORE GT.02' },
-    { name: 'GT.03', image: GT03_BRUSHED_ALUMINUM_CARD, wordmark: GT03_WORDMARK, href: WHEELS_GT_03_ROUTE, cta: 'EXPLORE GT.03' },
-    { name: 'GT.04', image: GT04_BRUSHED_ALUMINUM_CARD, wordmark: GT04_WORDMARK, href: WHEELS_GT_04_ROUTE, cta: 'EXPLORE GT.04' },
+    { name: 'GT.01', image: GT01_BRUSHED_ALUMINUM_CARD, wordmark: GT01_WORDMARK, href: WHEELS_GT_01_ROUTE, cta: 'EXPLORE GT.01', slug: 'gt-01' },
+    { name: 'GT.02', image: GT02_BRUSHED_ALUMINUM_CARD, wordmark: GT02_WORDMARK, href: WHEELS_GT_02_ROUTE, cta: 'EXPLORE GT.02', slug: 'gt-02' },
+    { name: 'GT.03', image: GT03_BRUSHED_ALUMINUM_CARD, wordmark: GT03_WORDMARK, href: WHEELS_GT_03_ROUTE, cta: 'EXPLORE GT.03', slug: 'gt-03' },
+    { name: 'GT.04', image: GT04_BRUSHED_ALUMINUM_CARD, wordmark: GT04_WORDMARK, href: WHEELS_GT_04_ROUTE, cta: 'EXPLORE GT.04', slug: 'gt-04' },
 ];
 
 /** Official Sebring 2P finish names from FINISH_CODE_TO_SITE_NAME (BZBL, BZPL, TBL, TPL). */
@@ -134,6 +135,7 @@ const sebring2pCards = [
                         >
                             EXPLORE DAYTONA
                         </a>
+                        <ConfigureButton slug="daytona" variant="listing" />
                     </div>
                 </div>
 
@@ -162,6 +164,7 @@ const sebring2pCards = [
                         >
                             EXPLORE SEBRING
                         </a>
+                        <ConfigureButton slug="sebring" variant="listing" />
                     </div>
                 </div>
 
@@ -190,6 +193,7 @@ const sebring2pCards = [
                         >
                             EXPLORE SPEEDWAY
                         </a>
+                        <ConfigureButton slug="speedway" variant="listing" />
                     </div>
                 </div>
             </div>
@@ -243,6 +247,7 @@ const sebring2pCards = [
                             >
                                 EXPLORE SEBRING 2P
                             </a>
+                            <ConfigureButton slug="sebring-2p" variant="listing" />
                         </div>
                     </div>
                 ))}
@@ -297,6 +302,7 @@ const sebring2pCards = [
                         >
                             EXPLORE TALLADEGA
                         </a>
+                        <ConfigureButton slug="talladega" variant="listing" />
                     </div>
                 </div>
 
@@ -326,6 +332,7 @@ const sebring2pCards = [
                         >
                             EXPLORE SONOMA
                         </a>
+                        <ConfigureButton slug="sonoma" variant="listing" />
                     </div>
                 </div>
 
@@ -355,6 +362,7 @@ const sebring2pCards = [
                         >
                             EXPLORE LAGUNA
                         </a>
+                        <ConfigureButton slug="laguna" variant="listing" />
                     </div>
                 </div>
             </div>
@@ -413,6 +421,7 @@ const sebring2pCards = [
                             >
                                 {card.cta}
                             </a>
+                            <ConfigureButton slug={card.slug} variant="listing" />
                         </div>
                     </div>
                 ))}
