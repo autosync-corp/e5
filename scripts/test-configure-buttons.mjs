@@ -109,6 +109,11 @@ assert('wheels listing imports ConfigureButton', wheels.includes("import Configu
 assert('navbar dropdown items untouched', navbar.includes('class="dropdown-item"') && !navbar.includes('ConfigureButton') && !navbar.includes('data-gtm-event="configure"'));
 assert('hydrate opens same tab (no target=_blank)', !hydrate.includes('target'));
 assert('gtm event is configure', hydrate.includes("setAttribute('data-gtm-event', 'configure')"));
+assert('visible text is hardcoded CUSTOMIZE', hydrate.includes("CUSTOMIZE_TEXT = 'CUSTOMIZE'") && hydrate.includes('textContent = CUSTOMIZE_TEXT'));
+assert('visible text ignores feed label', !hydrate.includes('textContent = resolved.label'));
+assert('feed label is title', hydrate.includes('link.title = resolved.label'));
+assert('feed label is aria-label', hydrate.includes("setAttribute('aria-label', resolved.label)"));
+assert('customize is a compact text link, not a copied EXPLORE button', hydrate.includes('text-e5-red') && hydrate.includes('hover:underline') && !hydrate.includes('previousElementSibling') && !hydrate.includes('bg-e5-red') && !hydrate.includes('min-w-[220px]'));
 assert('no hardcoded builder style URLs', !feedSrc.includes('e5-wheel-builder.vercel.app/#/') && !hydrate.includes('e5-wheel-builder.vercel.app/#/'));
 assert('slot is display:contents (no reserved space)', button.includes('display: contents'));
 assert('hydrate swallows fetch errors', feedSrc.includes('} catch {') && feedSrc.includes('return null;'));
