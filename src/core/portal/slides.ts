@@ -292,33 +292,76 @@ export function slidesFingerprint(slides: HomepageSlide[]): string {
   return (hash >>> 0).toString(36);
 }
 
+const SLIDES_TTL_MS = 60_000;
+const slidesMem = globalThis as typeof globalThis & {
+  __e5HomepageSlides?: { slides: HomepageSlide[]; source: 'redis' | 'seed'; ts: number };
+};
+
+function rememberSlides(slides: HomepageSlide[], source: 'redis' | 'seed') {
+  slidesMem.__e5HomepageSlides = { slides, source, ts: Date.now() };
+}
+
+function slidesFromMemory(): { slides: HomepageSlide[]; source: 'redis' | 'seed' } | null {
+  const cached = slidesMem.__e5HomepageSlides;
+  if (cached && Date.now() - cached.ts < SLIDES_TTL_MS) {
+    return { slides: cached.slides, source: cached.source };
+  }
+  return null;
+}
+
+export function bustHomepageSlidesCache(): void {
+  delete slidesMem.__e5HomepageSlides;
+}
+
 export async function peekHomepageSlides(): Promise<{ slides: HomepageSlide[]; source: 'redis' | 'seed' }> {
+  const hit = slidesFromMemory();
+  if (hit) return hit;
   const seed = seedHomepageSlides();
   const redis = portalRedis();
-  if (!redis) return { slides: seed, source: 'seed' };
+  if (!redis) {
+    rememberSlides(seed, 'seed');
+    return { slides: seed, source: 'seed' };
+  }
   try {
     const parsed = parseSlidesDoc(await redis.get<unknown>(SLIDES_REDIS_KEY));
-    if (parsed) return { slides: parsed, source: 'redis' };
+    if (parsed) {
+      rememberSlides(parsed, 'redis');
+      return { slides: parsed, source: 'redis' };
+    }
+    rememberSlides(seed, 'seed');
     return { slides: seed, source: 'seed' };
   } catch {
+    rememberSlides(seed, 'seed');
     return { slides: seed, source: 'seed' };
   }
 }
 
 export async function loadHomepageSlides(): Promise<{ slides: HomepageSlide[]; source: 'redis' | 'seed' }> {
+  const hit = slidesFromMemory();
+  if (hit) return hit;
   const seed = seedHomepageSlides();
   const redis = portalRedis();
-  if (!redis) return { slides: seed, source: 'seed' };
+  if (!redis) {
+    rememberSlides(seed, 'seed');
+    return { slides: seed, source: 'seed' };
+  }
   try {
     const raw = await redis.get<unknown>(SLIDES_REDIS_KEY);
     const parsed = parseSlidesDoc(raw);
-    if (parsed) return { slides: parsed, source: 'redis' };
+    if (parsed) {
+      rememberSlides(parsed, 'redis');
+      return { slides: parsed, source: 'redis' };
+    }
     await redis.set(SLIDES_REDIS_KEY, { version: SLIDES_DOC_VERSION, slides: seed } satisfies SlidesDoc, {
       nx: true,
     });
     const again = parseSlidesDoc(await redis.get<unknown>(SLIDES_REDIS_KEY));
-    return { slides: again || seed, source: again ? 'redis' : 'seed' };
+    const slides = again || seed;
+    const source = again ? 'redis' : 'seed';
+    rememberSlides(slides, source);
+    return { slides, source };
   } catch {
+    rememberSlides(seed, 'seed');
     return { slides: seed, source: 'seed' };
   }
 }
@@ -330,6 +373,7 @@ export async function saveHomepageSlides(input: unknown): Promise<{ slides: Home
   if (!redis) return { slides: [], error: 'Redis is not configured (KV_REST_API_URL / KV_REST_API_TOKEN).' };
   try {
     await redis.set(SLIDES_REDIS_KEY, { version: SLIDES_DOC_VERSION, slides } satisfies SlidesDoc);
+    rememberSlides(slides, 'redis');
     return { slides, error: null };
   } catch {
     return { slides: [], error: 'Could not save slides.' };

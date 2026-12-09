@@ -42,11 +42,11 @@ assert('seed on first redis read', seed.includes('nx: true') && seed.includes('s
 assert('fallback when redis errors', seed.includes("source: 'seed'") && seed.includes('catch'));
 assert('validation rejects javascript hrefs', seed.includes('javascript') && seed.includes('isAllowedSlideHref'));
 assert('image size limit 4MB', seed.includes('MAX_IMAGE_BYTES = 4 * 1024 * 1024') && uploadApi.includes('MAX_IMAGE_BYTES'));
-assert('blob upload jpeg png webp', uploadApi.includes('image/jpeg') && uploadApi.includes('image/webp') && uploadApi.includes('@vercel/blob'));
+assert('blob upload jpeg png webp', uploadApi.includes('image/jpeg') && uploadApi.includes('image/webp') && uploadApi.includes('@vercel/blob') && uploadApi.includes('cacheControlMaxAge: 31536000'));
 assert('auth on portal slides API', portalApi.includes('requirePortalSession') && uploadApi.includes('requirePortalSession'));
 assert('origin check on writes', portalApi.includes('requireSameOrigin') && uploadApi.includes('requireSameOrigin'));
 assert('public home-slides is uncached beyond 60s', homeApi.includes('s-maxage=60') && vercel.includes('/api/home-slides'));
-assert('homepage stays prerendered', index.includes('export const prerender = true') && index.includes('BannerSlider'));
+assert('homepage request-renders portal slides', index.includes('export const prerender = false') && index.includes('BannerSlider') && index.includes('peekHomepageSlides'));
 assert('slider hydrates from API', banner.includes('data-slides-api') && banner.includes('/api/home-slides') && banner.includes('applyLiveSlides'));
 assert('film layout preserved', banner.includes('is-poster') && banner.includes('data-film-open') && banner.includes('#ff2e88') && slidesPage.includes('Film poster'));
 assert('portal host allows /api/portal', mw.includes('isPortalApiPath') && vercel.includes('api/portal'));

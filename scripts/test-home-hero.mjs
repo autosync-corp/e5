@@ -13,6 +13,8 @@ const astroCfg = readFileSync(join(root, 'astro.config.mjs'), 'utf8');
 const layout = readFileSync(join(root, 'src/layouts/MainLayout.astro'), 'utf8');
 const navbar = readFileSync(join(root, 'src/core/components/Navbar.vue'), 'utf8');
 const responsive = readFileSync(join(root, 'src/core/utils/responsiveSrc.ts'), 'utf8');
+const blobImage = readFileSync(join(root, 'src/core/utils/blobImage.ts'), 'utf8');
+const deferJs = readFileSync(join(root, 'src/assets/js/e5-defer.js'), 'utf8');
 
 let failed = 0;
 function assert(label, ok) {
@@ -24,8 +26,8 @@ function assert(label, ok) {
   }
 }
 
-assert('homepage is prerendered', src.includes('export const prerender = true'));
-assert('homepage Cache-Control s-maxage', vercel.includes('"source": "/"') && vercel.includes('s-maxage=3600') && vercel.includes('stale-while-revalidate=86400'));
+assert('homepage is request-rendered so portal slides are in first HTML', src.includes('export const prerender = false') && src.includes('peekHomepageSlides'));
+assert('homepage Cache-Control s-maxage', vercel.includes('"source": "/"') && vercel.includes('s-maxage=60') && vercel.includes('stale-while-revalidate=600'));
 assert('font-display swap', fonts.includes('font-display: swap'));
 assert('no YouTube iframe on first paint', !src.includes('youtube') && !src.includes('heroVideoId') && !banner.includes('<iframe'));
 assert('no autoplay hero video', !banner.includes('autoplay=1') && !src.includes('e5-hero-play') && !src.includes('e5-hero-video'));
@@ -40,7 +42,7 @@ assert('gallery CTA goes to /e5-visualizer', copy.includes('INTERACTIVE_GALLERY_
 assert('GT.03 CTA goes to series page', copy.includes('WHEELS_GT_03_ROUTE') && copy.includes('MADE TO ORDER · ESTIMATED 6-WEEK LEAD TIME'));
 assert('four slides', seed.includes("stem: 'bf-sale'") && seed.includes("stem: 'viz-01'") && seed.includes("stem: 'gt03-black'") && seed.includes("stem: 'film-poster'"));
 assert('film slide sits after GT.03', seed.indexOf("stem: 'gt03-black'") < seed.indexOf("stem: 'film-poster'"));
-assert('homepage hydrates slides from short-cache API', banner.includes('/api/home-slides') && vercel.includes('s-maxage=60') && src.includes('export const prerender = true'));
+assert('homepage hydrates slides from short-cache API', banner.includes('/api/home-slides') && vercel.includes('s-maxage=60') && src.includes('export const prerender = false'));
 assert('poster vehicle is a gallery photo', banner.includes('2018-c7-grand-sport-black-with-e5-daytona-bronze-brushed-tint-wheels') && banner.includes('generate-banner-poster.py'));
 assert('NOW SHOWING / WATCH THE FILM', copy.includes('NOW SHOWING') && copy.includes('WATCH THE FILM') && copy.includes('FORGED') && copy.includes('ON BLACKTOP'));
 assert('credits billing block', copy.includes('E5 WHEELS presents') && copy.includes('a Corvette motion picture'));
@@ -58,8 +60,12 @@ assert('banner copy sits on the right away from LiveChat', banner.includes('alig
 assert('mobile front-wheel crop', banner.includes('object-position: 50% 68%') && banner.includes('object-position: 62% 70%') && banner.includes('object-position: 42% 58%'));
 assert('laydown does not leak into other slides', banner.includes('overflow: hidden') && banner.includes('width: 62%'));
 assert('reduced motion freezes viz frames', banner.includes("prefers-reduced-motion: reduce") && banner.includes('.e5-banner-viz-frame'));
-assert('homepage peeks slides so LCP preload can match the first override', src.includes('peekHomepageSlides') && src.includes('firstOverride') && src.includes('href={firstOverride}') && src.includes('<Fragment slot="head">'));
-assert('first-slide override is in HTML with high priority', banner.includes('src={showOverride && eager ? overrideUrl') && banner.includes("fetchpriority={showOverride && eager ? 'high'"));
+assert('homepage peeks slides so LCP preload can match the first override', src.includes('peekHomepageSlides') && src.includes('firstOverride') && src.includes('href={lcpHref}') && src.includes('<Fragment slot="head">') && src.includes('rel="preconnect"'));
+assert('first-slide override is in HTML with high priority', banner.includes('src={showOverride && eager ? overrideSrc') && banner.includes("fetchpriority={showOverride && eager ? 'high'") && banner.includes('optimizedSrcset'));
+assert('portal blob LCP uses Vercel image optimizer srcset', blobImage.includes('/_vercel/image') && blobImage.includes('BLOB_IMAGE_WIDTHS') && vercel.includes('*.public.blob.vercel-storage.com') && vercel.includes('image/avif'));
+assert('promo code p has no aria-label', banner.includes('data-field="code"') && !banner.includes('aria-label={`Promo code'));
+assert('live slides fetch waits for idle', banner.includes('requestIdleCallback(pullLive') && banner.includes('timeout: 2500'));
+assert('tracking waits for idle after consent', deferJs.includes('scheduleTracking') && deferJs.includes('requestIdleCallback(loadTracking'));
 assert('LCP preload uses mobile AVIF srcset', src.includes('imagesrcset="/assets/images/banner/bf-sale-400.avif 400w') && src.includes('bf-sale-600.avif 600w') && src.includes('bf-sale-800.avif 800w') && src.includes('media="(max-width: 1023px)"') && src.includes('fetchpriority="high"'));
 assert('LCP preload 1280 AVIF on laptop desktop', src.includes('href="/assets/images/banner/bf-sale-1280.avif"') && src.includes('min-width: 1024px') && src.includes('max-width: 1599px'));
 assert('LCP preload 1920 AVIF on wide desktop', src.includes('href="/assets/images/banner/bf-sale-1920.avif"') && src.includes('min-width: 1600px'));
@@ -77,7 +83,7 @@ assert('non-first slides hydrate from data-srcset', banner.includes('hydrateLazy
 assert('inline all stylesheets', astroCfg.includes("inlineStylesheets: 'always'"));
 assert('e5-defer is a hashed Vite asset', layout.includes("e5-defer.js?url") && !layout.includes('src="/js/e5-defer.js"') && layout.includes('src={e5DeferUrl} defer'));
 assert('js assets are long-cached', vercel.includes('"source": "/js/(.*)"') && vercel.includes('max-age=31536000, immutable'));
-assert('navbar hydrates on load so the hamburger works before idle; LiveChat waits longer', layout.includes('Navbar client:load') && layout.includes('LiveChat client:idle={{ timeout: 12000 }}'));
+assert('navbar hydrates when visible; LiveChat waits longer', layout.includes('Navbar client:visible') && layout.includes('LiveChat client:idle={{ timeout: 12000 }}') && !layout.includes('Navbar client:load'));
 assert('nav logo uses 280/560w', navbar.includes('E5_LOGO_WHITE_NAV') && navbar.includes('sizes="233px"'));
 assert('mobile nav centers logo on a 3-column grid', navbar.includes('minmax(3rem, 1fr) minmax(0, auto) minmax(3rem, 1fr)') && navbar.includes('class="mobile-logo"') && layout.includes('minmax(3rem, 1fr) minmax(0, auto) minmax(3rem, 1fr)'));
 assert('banner srcset includes 400 and 600', responsive.includes('-400.') && responsive.includes('-600.') && responsive.includes('-800.') && responsive.includes('-1920.'));

@@ -78,7 +78,7 @@ assert('portal pages are SSR', portal.includes('prerender = false') && section.i
 
 const vercelCfg = JSON.parse(vercel);
 const slashPublic = vercelCfg.headers.find(
-  (h) => h.source === '/' && h.headers.some((x) => (x.value || '').includes('s-maxage=3600')),
+  (h) => h.source === '/' && h.headers.some((x) => (x.value || '').includes('s-maxage=60')),
 );
 assert(
   'homepage / cache excludes portal host',

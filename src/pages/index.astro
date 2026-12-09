@@ -1,11 +1,18 @@
 ---
-export const prerender = true;
+export const prerender = false;
 
 import MainLayout from '@/layouts/MainLayout.astro';
 import BannerSlider from '@/core/components/BannerSlider.astro';
 import CtaLink from '@/core/components/CtaLink.astro';
 import ResponsiveImg from '@/core/components/ResponsiveImg.astro';
 import { LOGO_SRCSET } from '@/core/utils/responsiveSrc';
+import {
+  BANNER_IMAGE_SIZES,
+  blobOrigin,
+  isBlobImageUrl,
+  optimizedImageUrl,
+  optimizedSrcset,
+} from '@/core/utils/blobImage.ts';
 import {
   E5_FORGED_SERIES_LOGO,
   FORM_FORGED_WORDMARK,
@@ -45,6 +52,11 @@ const baseUrl = SITE_URL;
 const { slides: homeSlides } = await peekHomepageSlides();
 const firstHomeSlide = visibleHomepageSlides(homeSlides)[0];
 const firstOverride = firstHomeSlide?.imageUrl || '';
+const lcpIsBlob = isBlobImageUrl(firstOverride);
+const lcpOrigin = blobOrigin(firstOverride);
+const lcpHref = lcpIsBlob ? optimizedImageUrl(firstOverride, 828) : firstOverride;
+const lcpSrcset = lcpIsBlob ? optimizedSrcset(firstOverride) : '';
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
 const title = 'E5 Wheels | Exclusively Engineered for Corvettes';
 const description = 'E5 Wheels designs forged and flow-formed wheels exclusively for Corvette C5, C6, C7, and C8. Precision fitment, hub-centric.';
 const canonicalUrl = `${baseUrl}/`;
@@ -116,12 +128,17 @@ const homeSeries = [
 <MainLayout title={title} description={description} canonical={canonicalUrl}>
   <Fragment slot="head">
     {firstOverride ? (
-      <link
-        rel="preload"
-        as="image"
-        href={firstOverride}
-        fetchpriority="high"
-      />
+      <>
+        {lcpOrigin && <link rel="preconnect" href={lcpOrigin} />}
+        <link
+          rel="preload"
+          as="image"
+          href={lcpHref}
+          imagesrcset={lcpSrcset || undefined}
+          imagesizes={lcpSrcset ? BANNER_IMAGE_SIZES : undefined}
+          fetchpriority="high"
+        />
+      </>
     ) : (
       <>
         <link

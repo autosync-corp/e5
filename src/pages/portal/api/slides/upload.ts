@@ -67,6 +67,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
       access: 'public',
       addRandomSuffix: true,
       contentType,
+      cacheControlMaxAge: 31536000,
     });
     return jsonOk({ url: blob.url });
   } catch {
