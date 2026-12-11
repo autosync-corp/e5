@@ -179,9 +179,12 @@ const fbPixelId = tracking.fbPixelId || import.meta.env.FB_PIXEL_ID || '75414874
         });
       });
     </script>
-    <!-- client:load, not idle: Safari often never fires requestIdleCallback, so
-         the hamburger stays a dead button until the island hydrates. -->
-    <Navbar client:load transition:persist items={headerItems} fingerprint={navFp} />
+    <!-- client:visible (not idle): IntersectionObserver hydrates the header
+         as soon as it is on screen, including Safari. client:idle used
+         requestIdleCallback, which Safari often never fires, leaving the
+         hamburger dead. Visible keeps the Vue island off the first-paint
+         critical path without that Safari stall. -->
+    <Navbar client:visible transition:persist items={headerItems} fingerprint={navFp} />
     <div style="min-height: 100dvh; background-color: #ffffff">
       <main class="mt-107">
         <slot />

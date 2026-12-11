@@ -90,6 +90,15 @@
     window.addEventListener('load', loadBlogFonts);
   }
 
-  window.addEventListener('e5-consent-change', loadTracking);
-  if (consentAllowsTracking()) loadTracking();
+  function scheduleTracking() {
+    if (!consentAllowsTracking()) return;
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(loadTracking, { timeout: 4000 });
+    } else {
+      setTimeout(loadTracking, 1500);
+    }
+  }
+
+  window.addEventListener('e5-consent-change', scheduleTracking);
+  scheduleTracking();
 })();

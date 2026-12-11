@@ -3,6 +3,13 @@ import CtaLink from '@/core/components/CtaLink.astro';
 import { bannerPicture, gt03LaydownPicture } from '@/core/utils/responsiveSrc';
 import { E5_LOGO_WHITE_NAV, E5_LOGO_WHITE_NAV_SRCSET } from '@/core/constants/App.ts';
 import {
+  BANNER_IMAGE_SIZES,
+  isBlobImageUrl,
+  optimizedImageUrl,
+  optimizedSrcset,
+} from '@/core/utils/blobImage.ts';
+import {
+  DEFAULT_HOMEPAGE_SLIDES,
   peekHomepageSlides,
   slidesFingerprint,
   visibleHomepageSlides,
@@ -10,7 +17,8 @@ import {
 
 const FILM_VIDEO_ID = '2zk8Sdi3Yh8';
 const { slides: loadedSlides } = await peekHomepageSlides();
-const slides = visibleHomepageSlides(loadedSlides);
+const visibleSlides = visibleHomepageSlides(loadedSlides);
+const slides = visibleSlides.length ? visibleSlides : visibleHomepageSlides(DEFAULT_HOMEPAGE_SLIDES);
 const slidesSeedFp = slidesFingerprint(loadedSlides);
 
 const vizFrames = [
@@ -45,6 +53,9 @@ const LAZY_PIXEL =
         const eager = index === 0;
         const overrideUrl = slide.imageUrl || '';
         const showOverride = Boolean(overrideUrl);
+        const overrideIsBlob = isBlobImageUrl(overrideUrl);
+        const overrideSrc = overrideIsBlob ? optimizedImageUrl(overrideUrl, 1280) : overrideUrl;
+        const overrideSrcset = overrideIsBlob ? optimizedSrcset(overrideUrl) : '';
         const useLocalPicture = eager && !showOverride;
         const isFilm = slide.layout === 'film';
         const isViz = slide.layout === 'viz';
@@ -135,13 +146,14 @@ const LAZY_PIXEL =
             <img
               class="e5-banner-override"
               data-banner-override
-              src={showOverride && eager ? overrideUrl : undefined}
+              src={showOverride && eager ? overrideSrc : undefined}
+              srcset={showOverride && eager && overrideSrcset ? overrideSrcset : undefined}
               data-src={showOverride && !eager ? overrideUrl : undefined}
               hidden={!showOverride}
               alt={showOverride ? slide.alt : ''}
               width="1280"
               height="720"
-              sizes="100vw"
+              sizes={showOverride ? BANNER_IMAGE_SIZES : undefined}
               decoding={showOverride && eager ? 'sync' : 'async'}
               fetchpriority={showOverride && eager ? 'high' : 'low'}
               loading={showOverride && eager ? 'eager' : 'lazy'}
@@ -231,7 +243,7 @@ const LAZY_PIXEL =
                     <span class="e5-poster-sub" data-field="subtitle">{slide.subtitle}</span>
                   </span>
                 </h2>
-                <p class="e5-banner-code" data-field="code" aria-label={`Promo code ${slide.code}`} hidden={!slide.code}>
+                <p class="e5-banner-code" data-field="code" hidden={!slide.code}>
                   {slide.code}
                 </p>
                 <p class:list={['e5-banner-body', slide.emphasize && 'is-emphasis']} data-field="body" hidden={!slide.body}>
@@ -583,6 +595,18 @@ const LAZY_PIXEL =
       if (name !== 'body') node.textContent = text || '';
     }
 
+    var OPT_WIDTHS = [400, 640, 750, 828, 1080, 1280, 1920];
+    function isBlob(url) {
+      return typeof url === 'string' && /blob\.vercel-storage\.com\//i.test(url);
+    }
+    function optUrl(url, w) {
+      var host = location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') return url;
+      return '/_vercel/image?url=' + encodeURIComponent(url) + '&w=' + w + '&q=75';
+    }
+    function optSrcset(url) {
+      return OPT_WIDTHS.map(function (w) { return optUrl(url, w) + ' ' + w + 'w'; }).join(', ');
+    }
     function applyOverride(el, url, alt, high) {
       var override = el.querySelector('[data-banner-override]');
       if (!override) return;
@@ -590,6 +614,7 @@ const LAZY_PIXEL =
         el.classList.remove('is-static-image');
         override.hidden = true;
         override.removeAttribute('src');
+        override.removeAttribute('srcset');
         override.removeAttribute('data-src');
         override.setAttribute('fetchpriority', 'low');
         override.setAttribute('loading', 'lazy');
@@ -598,15 +623,23 @@ const LAZY_PIXEL =
       el.classList.add('is-static-image');
       override.hidden = false;
       override.alt = alt || '';
+      var blob = isBlob(url);
+      var nextSrc = blob ? optUrl(url, 1280) : url;
+      var nextSrcset = blob ? optSrcset(url) : '';
       if (high) {
-        override.src = url;
+        if (nextSrcset) override.srcset = nextSrcset;
+        else override.removeAttribute('srcset');
+        override.src = nextSrc;
         override.removeAttribute('data-src');
         override.setAttribute('fetchpriority', 'high');
         override.setAttribute('loading', 'eager');
         override.setAttribute('decoding', 'sync');
       } else {
         if (!override.getAttribute('src')) override.setAttribute('data-src', url);
-        else override.src = url;
+        else {
+          if (nextSrcset) override.srcset = nextSrcset;
+          override.src = nextSrc;
+        }
         override.setAttribute('fetchpriority', 'low');
         override.setAttribute('loading', 'lazy');
       }
@@ -691,7 +724,8 @@ const LAZY_PIXEL =
     start();
 
     var api = root.getAttribute('data-slides-api');
-    if (api) {
+    function pullLive() {
+      if (!api) return;
       fetch(api, { credentials: 'omit' })
         .then(function (res) { return res.ok ? res.json() : null; })
         .then(function (data) {
@@ -701,6 +735,10 @@ const LAZY_PIXEL =
           }
         })
         .catch(function () {});
+    }
+    if (api) {
+      if ('requestIdleCallback' in window) requestIdleCallback(pullLive, { timeout: 2500 });
+      else setTimeout(pullLive, 1);
     }
   })();
 </script>

@@ -49,7 +49,14 @@ onMounted(() => {
   updateCartCount();
   window.addEventListener('storage', updateCartCount);
   window.addEventListener('cart-updated', updateCartCount);
-  hydrateLiveNav();
+  const run = () => {
+    hydrateLiveNav();
+  };
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(run, { timeout: 4000 });
+  } else {
+    setTimeout(run, 1);
+  }
 });
 
 const updateCartCount = () => {

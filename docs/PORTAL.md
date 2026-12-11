@@ -60,7 +60,7 @@ Homepage banner slides. Shipped.
 - Portal host: `https://portal.e5wheels.com/slides`
 - Preview: `/portal/slides`
 - Redis key `e5:portal:slides` (JSON). First GET seeds it from the current hardcoded slides. Empty Redis or Redis errors fall back to those slides, so the homepage does not change until the client saves an edit.
-- Public `GET /api/home-slides` is `s-maxage=60` (stale-while-revalidate 600). The homepage stays prerendered with `s-maxage=3600` and one SSR H1; the slider hydrates from this API so edits show within about a minute without hurting PageSpeed.
+- Public `GET /api/home-slides` is `s-maxage=60` (stale-while-revalidate 600). The homepage is request-rendered (`prerender = false`, `s-maxage=60`) so the first portal slide’s image is in the first HTML for LCP; the slider still hydrates from this API so edits show within about a minute.
 - Auth-protected `GET/PUT /api/portal/slides` (preview: `/portal/api/slides`) and image upload `POST .../slides/upload`
 - Images go to the `e5-portal` Vercel Blob store (`BLOB_READ_WRITE_TOKEN`). JPEG/PNG/WebP, max 4 MB. Relative `/…` or `https://(www.)e5wheels.com/…` links only.
 - Film-poster layout (neon, Watch the Film lightbox) stays; copy and photo are editable.
