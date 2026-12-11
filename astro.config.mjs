@@ -432,6 +432,14 @@ export default defineConfig({
       alias: {
         '@': '/src'
       }
+    },
+    build: {
+      // e5-defer.js is ~3.5KB, under Vite's 4KB inline limit. A data: URI
+      // plus `is:inline` is parser-blocking (`defer` is ignored) and was the
+      // 222–244ms mobile long task on www.e5wheels.com after PR #60.
+      assetsInlineLimit(filePath) {
+        if (String(filePath).includes('e5-defer')) return false;
+      }
     }
   }
 });

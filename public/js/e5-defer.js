@@ -3,6 +3,10 @@
  * IDs are read from <html data-*> attributes set by MainLayout.
  * GA4 / GTM / Meta Pixel load only after cookie consent (Accept). GPC keeps them off.
  * Bundled via Vite `?url` so the file is hashed under /_astro with a long cache.
+ *
+ * Do not inline this file as a data: URI. Combined with `is:inline`, a data URI
+ * is parser-blocking (`defer` is ignored) and shows up in Lighthouse as a
+ * 200ms+ long task attributed to `scheduleTracking()` on www.e5wheels.com.
  */
 (function () {
   function loadScript(src) {
@@ -90,6 +94,43 @@
     window.addEventListener('load', loadBlogFonts);
   }
 
-  window.addEventListener('e5-consent-change', loadTracking);
-  if (consentAllowsTracking()) loadTracking();
+  function afterLoad(fn) {
+    if (document.readyState === 'complete') fn();
+    else window.addEventListener('load', fn);
+  }
+
+  function scheduleTracking(event) {
+    if (!consentAllowsTracking()) return;
+    if (window.__e5TrackingScheduled) return;
+    window.__e5TrackingScheduled = true;
+
+    var fromConsentChange = !!(event && event.type === 'e5-consent-change');
+
+    function start() {
+      if (fromConsentChange) {
+        loadTracking();
+        return;
+      }
+      // Returning visitors already have e5_consent=accepted on www.e5wheels.com.
+      // requestIdleCallback can fire in the same turn the page goes idle, which
+      // is still inside Lighthouse's FCP→TTI window. Wait until load, then a
+      // minimum delay, then idle. Analytics still fire without another click.
+      setTimeout(function () {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(loadTracking, { timeout: 12000 });
+        } else {
+          setTimeout(loadTracking, 2500);
+        }
+      }, 3000);
+    }
+
+    if (fromConsentChange) {
+      setTimeout(start, 0);
+    } else {
+      afterLoad(function () { setTimeout(start, 0); });
+    }
+  }
+
+  window.addEventListener('e5-consent-change', scheduleTracking);
+  scheduleTracking();
 })();
