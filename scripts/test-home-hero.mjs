@@ -66,7 +66,7 @@ assert('portal blob LCP uses Vercel image optimizer srcset', blobImage.includes(
 assert('promo code p has no aria-label', banner.includes('data-field="code"') && !banner.includes('aria-label={`Promo code'));
 assert('live slides fetch waits for idle', banner.includes('requestIdleCallback(pullLive') && banner.includes('timeout: 2500'));
 assert('tracking waits for idle after consent', deferJs.includes('scheduleTracking') && deferJs.includes('requestIdleCallback(loadTracking'));
-assert('returning-visitor tracking waits for load', deferJs.includes("addEventListener('load'") && deferJs.includes('fromConsentChange') && !deferJs.includes('timeout: 4000'));
+assert('returning-visitor tracking waits for load', deferJs.includes("addEventListener('load'") && deferJs.includes('fromConsentChange') && !deferJs.includes('timeout: 4000') && deferJs.includes('}, 3000)'));
 assert('vite does not inline e5-defer as a data URI', astroCfg.includes('e5-defer') && astroCfg.includes('assetsInlineLimit'));
 assert('LCP preload uses mobile AVIF srcset', src.includes('imagesrcset="/assets/images/banner/bf-sale-400.avif 400w') && src.includes('bf-sale-600.avif 600w') && src.includes('bf-sale-800.avif 800w') && src.includes('media="(max-width: 1023px)"') && src.includes('fetchpriority="high"'));
 assert('LCP preload 1280 AVIF on laptop desktop', src.includes('href="/assets/images/banner/bf-sale-1280.avif"') && src.includes('min-width: 1024px') && src.includes('max-width: 1599px'));

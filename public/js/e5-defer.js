@@ -112,16 +112,16 @@
         return;
       }
       // Returning visitors already have e5_consent=accepted on www.e5wheels.com.
-      // A 4s rIC timeout forced GTM/gtag/Meta onto Lighthouse's FCP→TTI window.
-      // Wait until the document has loaded, yield a turn, then idle. Analytics
-      // still fire without another click.
+      // requestIdleCallback can fire in the same turn the page goes idle, which
+      // is still inside Lighthouse's FCP→TTI window. Wait until load, then a
+      // minimum delay, then idle. Analytics still fire without another click.
       setTimeout(function () {
         if ('requestIdleCallback' in window) {
           requestIdleCallback(loadTracking, { timeout: 12000 });
         } else {
           setTimeout(loadTracking, 2500);
         }
-      }, 0);
+      }, 3000);
     }
 
     if (fromConsentChange) {

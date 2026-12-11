@@ -78,8 +78,8 @@ function harness({ consent, readyState = 'loading' }) {
   const ctx = {
     window,
     document,
-    setTimeout(fn) {
-      timers.push(fn);
+    setTimeout(fn, ms) {
+      timers.push({ fn, ms: ms || 0 });
       return timers.length;
     },
     requestIdleCallback
@@ -94,11 +94,15 @@ function harness({ consent, readyState = 'loading' }) {
       document.readyState = 'complete';
       (listeners.load || []).forEach((fn) => fn());
     },
-    flushTimers() {
-      while (timers.length) {
-        const batch = timers.splice(0);
-        batch.forEach((fn) => fn());
-      }
+    flushTimers(maxMs) {
+      const keep = [];
+      const run = [];
+      timers.splice(0).forEach((item) => {
+        if (maxMs != null && item.ms > maxMs) keep.push(item);
+        else run.push(item);
+      });
+      timers.push(...keep);
+      run.forEach((item) => item.fn());
     },
     flushIdle() {
       const batch = idle.splice(0);
@@ -138,8 +142,11 @@ function harness({ consent, readyState = 'loading' }) {
   h.flushIdle();
   assert('accepted returning visitor still waits for load', !h.hasGtm());
   h.fireLoad();
+  h.flushTimers(0);
+  h.flushIdle();
+  assert('accepted returning visitor waits 3s after load before idle', !h.hasGtm());
   h.flushTimers();
-  assert('accepted returning visitor waits for idle after load', !h.hasGtm());
+  assert('accepted returning visitor waits for idle after the 3s delay', !h.hasGtm());
   h.flushIdle();
   assert('accepted returning visitor injects GTM after load+idle', h.hasGtm());
   assert('accepted returning visitor injects gtag after load+idle', h.hasGtag());

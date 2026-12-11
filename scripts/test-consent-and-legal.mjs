@@ -39,7 +39,7 @@ assert('no Meta noscript pixel', !layout.includes('facebook.com/tr?id='));
 assert('default GTM and pixel ids', layout.includes('GTM-NHFPDTJ7') && layout.includes('754148749448686'));
 assert('defer waits for consent', defer.includes("effective() === 'accepted'") && defer.includes('e5-consent-change'));
 assert('defer does not load on pointerdown', !defer.includes('pointerdown'));
-assert('defer does not force tracking during first 4s', !defer.includes('timeout: 4000') && defer.includes('timeout: 12000'));
+assert('defer does not force tracking during first 4s', !defer.includes('timeout: 4000') && defer.includes('timeout: 12000') && defer.includes('}, 3000)'));
 assert('accept still loads tracking after consent-change', defer.includes("event.type === 'e5-consent-change'"));
 assert('banner is bottom bar not modal', banner.includes('We use cookies.') && banner.includes('e5-cookie-banner') && banner.includes('role="region"'));
 assert('consent key e5_consent 12 months', banner.includes("KEY = 'e5_consent'") && banner.includes('60 * 60 * 24 * 365'));
