@@ -83,7 +83,11 @@ assert('dots keep aria-current', banner.includes("aria-current={index === 0 ? 't
 assert('dot hit area is 24px with 10px visible', banner.includes('min-width: 24px') && banner.includes('min-height: 24px') && banner.includes('width: 10px') && banner.includes('height: 10px'));
 assert('non-first slides hydrate from data-srcset', banner.includes('hydrateLazyMedia') && banner.includes('LAZY_PIXEL') && banner.includes('data-srcset={useLocalPicture ? undefined : pic.avif}') && banner.includes("skipLocal && !imgs[m].hasAttribute('data-banner-override')"));
 assert('inline all stylesheets', astroCfg.includes("inlineStylesheets: 'always'"));
-assert('e5-defer is a hashed Vite asset', layout.includes("e5-defer.js?url") && !layout.includes('src="/js/e5-defer.js"') && layout.includes('src={e5DeferUrl} defer'));
+assert('tailwind is a hashed stylesheet with preload', layout.includes("main.css?url") && layout.includes('rel="preload"') && layout.includes('as="style"') && layout.includes('href={tailwindUrl}'));
+assert('e5-defer is a hashed Vite asset', layout.includes("e5-defer.js?url") && !layout.includes('src="/js/e5-defer.js"'));
+assert('e5-defer injects after first paint', layout.includes('define:vars={{ e5DeferUrl }}') && layout.includes('requestAnimationFrame(inject)') && !layout.includes('src={e5DeferUrl} defer'));
+assert('banner slider script is deferred not parser-blocking', banner.includes('<script>') && !banner.includes('<script is:inline>'));
+assert('homepage below-fold uses content-visibility', src.includes('e5-cv') && src.includes('content-visibility: auto') && src.includes('contain-intrinsic-size'));
 assert('js assets are long-cached', vercel.includes('"source": "/js/(.*)"') && vercel.includes('max-age=31536000, immutable'));
 assert('navbar hydrates when visible; LiveChat waits longer', layout.includes('Navbar client:visible') && layout.includes('LiveChat client:idle={{ timeout: 12000 }}') && !layout.includes('Navbar client:load'));
 assert('nav logo uses 280/560w', navbar.includes('E5_LOGO_WHITE_NAV') && navbar.includes('sizes="233px"'));

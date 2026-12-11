@@ -139,7 +139,7 @@ const legalLinks = [
 </footer>
 <CookieBanner />
 
-<script is:inline>
+<script>
   (function () {
     var root = document.querySelector('[data-site-nav]');
     if (!root) return;
@@ -262,6 +262,8 @@ const legalLinks = [
   font-family: Oswald, 'Franklin Gothic Demi', sans-serif;
   font-weight: 500;
   color-scheme: only light;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 
 .ft {
