@@ -212,6 +212,7 @@ const fbPixelId = tracking.fbPixelId || import.meta.env.FB_PIXEL_ID || '75414874
         } catch (e) {}
       })();
     </script>
+    <!-- Hashed /_astro URL (not a data: URI): defer only works on http(s) src. -->
     <script is:inline src={e5DeferUrl} defer></script>
   </body>
 </html>
