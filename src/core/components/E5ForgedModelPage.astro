@@ -13,6 +13,7 @@ import {
   type ForgedModel,
 } from '@/pages/wheels/constants/e5ForgedModels.ts';
 import { isMadeInUsaSeries } from '@/core/constants/OriginClaims';
+import ConfigureButton from '@/core/components/ConfigureButton.astro';
 
 interface Props {
   model: ForgedModel;
@@ -45,6 +46,7 @@ const showMadeInUsa = isMadeInUsaSeries(model.brandName);
 const exploreHref = model.exploreHref === undefined ? PROCESS_FORGED_ROUTE : model.exploreHref;
 const exploreLabel = model.exploreLabel ?? 'EXPLORE E5 FORGED';
 const heroFit = model.heroFit ?? 'cover';
+const configureSlug = model.canonicalPath.replace(/^\/wheels\//, '');
 
 try {
   const catalog = await fetchWheels({ model: model.brandName });
@@ -271,6 +273,7 @@ const breadcrumbSchema = JSON.stringify({
               >
                 {model.shopFitmentLabel}
               </a>
+              <ConfigureButton slug={configureSlug} variant="detail" />
               {exploreHref ? (
                 <a
                   href={exploreHref}
