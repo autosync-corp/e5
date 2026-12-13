@@ -3,7 +3,7 @@ import Navbar from '@/core/components/Navbar.vue';
 import Footer from '@/core/components/Footer.astro';
 import LiveChat from '@/core/components/LiveChat.vue';
 import { Redis } from '@upstash/redis';
-import '@/assets/main.css';
+import tailwindUrl from '@/assets/main.css?url';
 import '@/assets/fonts/fonts.css';
 import e5DeferUrl from '@/assets/js/e5-defer.js?url';
 import { SITE_URL } from '@/core/constants/Site.ts';
@@ -102,6 +102,12 @@ const fbPixelId = tracking.fbPixelId || import.meta.env.FB_PIXEL_ID || '75414874
       type="font/woff2"
       crossorigin
     />
+    <!-- Tailwind + homepage utilities as a hashed file. Inlining them with
+         every other <style> made the homepage document ~201 KB / 100 KB CSS
+         and a 227–379 ms mobile long task after PR #61. Banner/nav/cookie
+         component CSS stays inlined for first paint. -->
+    <link rel="preload" href={tailwindUrl} as="style" />
+    <link rel="stylesheet" href={tailwindUrl} />
 
     <!-- SEO Meta Tags -->
     <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
@@ -212,8 +218,30 @@ const fbPixelId = tracking.fbPixelId || import.meta.env.FB_PIXEL_ID || '75414874
         } catch (e) {}
       })();
     </script>
-    <!-- Hashed /_astro URL (not a data: URI): defer only works on http(s) src. -->
-    <script is:inline src={e5DeferUrl} defer></script>
+    <!-- Inject after first paint so e5-defer is not the last script in the
+         HTML parse/style long task Lighthouse attributed to it on live. -->
+    <script is:inline define:vars={{ e5DeferUrl }}>
+      (function (src) {
+        function inject() {
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          document.head.appendChild(s);
+        }
+        function afterPaint() {
+          if (window.requestAnimationFrame) {
+            requestAnimationFrame(function () { requestAnimationFrame(inject); });
+          } else {
+            setTimeout(inject, 0);
+          }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', afterPaint);
+        } else {
+          afterPaint();
+        }
+      })(e5DeferUrl);
+    </script>
   </body>
 </html>
 

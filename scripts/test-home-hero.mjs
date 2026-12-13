@@ -15,6 +15,7 @@ const navbar = readFileSync(join(root, 'src/core/components/Navbar.vue'), 'utf8'
 const responsive = readFileSync(join(root, 'src/core/utils/responsiveSrc.ts'), 'utf8');
 const blobImage = readFileSync(join(root, 'src/core/utils/blobImage.ts'), 'utf8');
 const deferJs = readFileSync(join(root, 'src/assets/js/e5-defer.js'), 'utf8');
+const bannerJs = readFileSync(join(root, 'src/assets/js/e5-banner.js'), 'utf8');
 
 let failed = 0;
 function assert(label, ok) {
@@ -31,7 +32,7 @@ assert('homepage Cache-Control s-maxage', vercel.includes('"source": "/"') && ve
 assert('font-display swap', fonts.includes('font-display: swap'));
 assert('no YouTube iframe on first paint', !src.includes('youtube') && !src.includes('heroVideoId') && !banner.includes('<iframe'));
 assert('no autoplay hero video', !banner.includes('autoplay=1') && !src.includes('e5-hero-play') && !src.includes('e5-hero-video'));
-assert('film lightbox click-to-load', banner.includes('data-film-open') && banner.includes('data-film-modal') && banner.includes('youtube-nocookie.com/embed/') && banner.includes('2zk8Sdi3Yh8') && banner.includes('Escape'));
+assert('film lightbox click-to-load', banner.includes('data-film-open') && banner.includes('data-film-modal') && bannerJs.includes('youtube-nocookie.com/embed/') && banner.includes('2zk8Sdi3Yh8') && bannerJs.includes('Escape'));
 assert('Hero.vue island removed from homepage', !src.includes('Hero.vue') && src.includes('BannerSlider'));
 assert('one H1 remains on the page copy', (src.match(/<h1\b/g) || []).length === 1 && !banner.includes('<h1'));
 assert('slider headlines are H2', (banner.match(/<h2\b/g) || []).length === 1 && banner.includes('e5-banner-title'));
@@ -52,7 +53,7 @@ assert('Yellowtail is self-hosted and poster-scoped', fonts.includes("font-famil
 assert('unaltered E5 wordmark on the poster', banner.includes('E5_LOGO_WHITE_NAV') && banner.includes('e5-poster-logo'));
 assert('film CTA is a button not a link', banner.includes('data-film-open') && banner.includes('type="button"') && banner.includes('e5-poster-cta'));
 assert('visualizer cycle uses real C8 combos', banner.includes('Torch Red') && banner.includes('Daytona Gloss Black') && banner.includes('Arctic White') && banner.includes('Sebring Titanium') && banner.includes('Rapid Blue') && banner.includes('Speedway Chrome') && banner.includes('Bronze Brushed Tint'));
-assert('viz extra frames lazy data-srcset', banner.includes('data-viz-cycle') && banner.includes('data-srcset') && banner.includes('vizHoldMs') && banner.includes('3000'));
+assert('viz extra frames lazy data-srcset', banner.includes('data-viz-cycle') && banner.includes('data-srcset') && bannerJs.includes('vizHoldMs') && bannerJs.includes('3000'));
 assert('viz crossfade is 0.9s', banner.includes('opacity 0.9s ease'));
 assert('viz caption names the combo', banner.includes('data-viz-caption') && banner.includes('Torch Red · Daytona Gloss Black') && banner.includes('data-combo'));
 assert('GT.03 laydown is transparent hi-res overlay', banner.includes('gt03LaydownPicture') && banner.includes('e5-banner-laydown') && !banner.includes('catalog-800/gt03-ab.webp') && !banner.includes('background: #0a0a0a'));
@@ -64,7 +65,7 @@ assert('homepage peeks slides so LCP preload can match the first override', src.
 assert('first-slide override is in HTML with high priority', banner.includes('src={showOverride && eager ? overrideSrc') && banner.includes("fetchpriority={showOverride && eager ? 'high'") && banner.includes('optimizedSrcset'));
 assert('portal blob LCP uses Vercel image optimizer srcset', blobImage.includes('/_vercel/image') && blobImage.includes('BLOB_IMAGE_WIDTHS') && vercel.includes('*.public.blob.vercel-storage.com') && vercel.includes('image/avif'));
 assert('promo code p has no aria-label', banner.includes('data-field="code"') && !banner.includes('aria-label={`Promo code'));
-assert('live slides fetch waits for idle', banner.includes('requestIdleCallback(pullLive') && banner.includes('timeout: 2500'));
+assert('live slides fetch waits for idle', bannerJs.includes('requestIdleCallback(pullLive') && bannerJs.includes('timeout: 2500'));
 assert('tracking waits for idle after consent', deferJs.includes('scheduleTracking') && deferJs.includes('requestIdleCallback(loadTracking'));
 assert('returning-visitor tracking waits for load', deferJs.includes("addEventListener('load'") && deferJs.includes('fromConsentChange') && !deferJs.includes('timeout: 4000') && deferJs.includes('}, 3000)'));
 assert('vite does not inline e5-defer as a data URI', astroCfg.includes('e5-defer') && astroCfg.includes('assetsInlineLimit'));
@@ -76,14 +77,19 @@ assert('eager banner image decodes sync', banner.includes("decoding={useLocalPic
 assert('first slide is eager high priority', banner.includes("eager ? 'high'") && banner.includes("eager ? 'eager' : 'lazy'"));
 assert('fixed 1280x720 on banner imgs', banner.includes('width="1280"') && banner.includes('height="720"'));
 assert('AVIF and WebP srcset', banner.includes('type="image/avif"') && banner.includes('type="image/webp"'));
-assert('arrows dots swipe keyboard autoplay', banner.includes('data-prev') && banner.includes('data-next') && banner.includes('data-dot') && banner.includes('pointerdown') && banner.includes('ArrowLeft') && banner.includes('6000') && banner.includes('prefers-reduced-motion'));
+assert('arrows dots swipe keyboard autoplay', banner.includes('data-prev') && banner.includes('data-next') && banner.includes('data-dot') && bannerJs.includes('pointerdown') && bannerJs.includes('ArrowLeft') && bannerJs.includes('6000') && banner.includes('prefers-reduced-motion'));
 assert('no Vue carousel island', !banner.includes('client:') && !src.includes('client:load'));
 assert('dots are a group not a tablist', banner.includes('role="group"') && banner.includes('aria-label="Choose slide"') && !banner.includes('role="tablist"') && !banner.includes('role="tab"'));
-assert('dots keep aria-current', banner.includes("aria-current={index === 0 ? 'true' : 'false'}") && banner.includes("aria-current', d === 0 ? 'true' : 'false'"));
+assert('dots keep aria-current', banner.includes("aria-current={index === 0 ? 'true' : 'false'}") && bannerJs.includes("aria-current', d === 0 ? 'true' : 'false'"));
 assert('dot hit area is 24px with 10px visible', banner.includes('min-width: 24px') && banner.includes('min-height: 24px') && banner.includes('width: 10px') && banner.includes('height: 10px'));
-assert('non-first slides hydrate from data-srcset', banner.includes('hydrateLazyMedia') && banner.includes('LAZY_PIXEL') && banner.includes('data-srcset={useLocalPicture ? undefined : pic.avif}') && banner.includes("skipLocal && !imgs[m].hasAttribute('data-banner-override')"));
+assert('non-first slides hydrate from data-srcset', bannerJs.includes('hydrateLazyMedia') && banner.includes('LAZY_PIXEL') && banner.includes('data-srcset={useLocalPicture ? undefined : pic.avif}') && bannerJs.includes("skipLocal && !imgs[m].hasAttribute('data-banner-override')"));
 assert('inline all stylesheets', astroCfg.includes("inlineStylesheets: 'always'"));
-assert('e5-defer is a hashed Vite asset', layout.includes("e5-defer.js?url") && !layout.includes('src="/js/e5-defer.js"') && layout.includes('src={e5DeferUrl} defer'));
+assert('tailwind is a hashed stylesheet with preload', layout.includes("main.css?url") && layout.includes('rel="preload"') && layout.includes('as="style"') && layout.includes('href={tailwindUrl}'));
+assert('e5-defer is a hashed Vite asset', layout.includes("e5-defer.js?url") && !layout.includes('src="/js/e5-defer.js"'));
+assert('e5-defer injects after first paint', layout.includes('define:vars={{ e5DeferUrl }}') && layout.includes('requestAnimationFrame(inject)') && !layout.includes('src={e5DeferUrl} defer'));
+assert('banner slider script is deferred not parser-blocking', banner.includes("e5-banner.js?url") && banner.includes('src={e5BannerUrl} defer'));
+assert('footer nav script is deferred not parser-blocking', readFileSync(join(root, 'src/core/components/Footer.astro'), 'utf8').includes("e5-footer.js?url"));
+assert('homepage below-fold uses content-visibility', src.includes('e5-cv') && src.includes('content-visibility: auto') && src.includes('contain-intrinsic-size'));
 assert('js assets are long-cached', vercel.includes('"source": "/js/(.*)"') && vercel.includes('max-age=31536000, immutable'));
 assert('navbar hydrates when visible; LiveChat waits longer', layout.includes('Navbar client:visible') && layout.includes('LiveChat client:idle={{ timeout: 12000 }}') && !layout.includes('Navbar client:load'));
 assert('nav logo uses 280/560w', navbar.includes('E5_LOGO_WHITE_NAV') && navbar.includes('sizes="233px"'));
