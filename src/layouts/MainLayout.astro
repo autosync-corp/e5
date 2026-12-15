@@ -8,6 +8,7 @@ import '@/assets/fonts/fonts.css';
 import e5DeferUrl from '@/assets/js/e5-defer.js?url';
 import { SITE_URL } from '@/core/constants/Site.ts';
 import { loadSiteNav, navFingerprint, visibleHeaderItems } from '@/core/portal/nav.ts';
+import { requestHost } from '@/core/portal/host.ts';
 
 export interface Props {
   title?: string;
@@ -32,6 +33,7 @@ const {
   blogFonts = false,
 } = Astro.props;
 const currentUrl = canonical || new URL(Astro.url.pathname, siteUrl).href;
+const vercelNoindex = requestHost(Astro.request).includes('vercel');
 const { nav: siteNav } = await loadSiteNav();
 const headerItems = visibleHeaderItems(siteNav.header);
 const navFp = navFingerprint(siteNav);
@@ -110,7 +112,7 @@ const fbPixelId = tracking.fbPixelId || import.meta.env.FB_PIXEL_ID || '75414874
     <link rel="stylesheet" href={tailwindUrl} />
 
     <!-- SEO Meta Tags -->
-    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
+    <meta name="robots" content={(noindex || vercelNoindex) ? "noindex, nofollow" : "index, follow"} />
     <meta name="description" content={description} />
     <link rel="canonical" href={currentUrl} />
 

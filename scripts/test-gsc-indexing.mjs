@@ -39,6 +39,8 @@ assert('shop listing has CollectionPage JSON-LD', shop.includes('CollectionPage'
 assert('product pages have SSR H1', product.includes('<h1') && product.includes('ssrHasHeading'));
 assert('tag and uncategorized chains collapsed', vercel.includes('"/tag/:path*"') && vercel.includes('"/blog"') && !vercel.includes('"/tag/:path*", "destination": "/category/blog"'));
 assert('robots still blocks checkout/admin/api', robots.includes('Disallow: /checkout/') && robots.includes('Disallow: /admin/') && robots.includes('Disallow: /api/'));
+assert('production robots still Allow /', robots.includes('Allow: /') && !robots.trimStart().startsWith('User-agent: *\nDisallow: /'));
+assert('vercel preview robots are a separate file', vercel.includes('/robots-vercel.txt') && vercel.includes('.*\\\\.vercel\\\\.app'));
 assert('robots does not block visualizer', !robots.includes('Disallow: /e5-visualizer') && !robots.includes('Disallow: /visualizer\n') && !robots.includes('Disallow: /visualizer/'));
 assert('sitemap does not treat wheel-registration as excluded', astro.includes("'/registration'") && !/page\.includes\('\/registration'\)/.test(astro));
 assert('gt shop pages in sitemap', astro.includes('/shop/gt03/brushed-aluminum') && astro.includes('/shop/laguna/brushed-aluminum'));
