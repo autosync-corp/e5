@@ -27,6 +27,11 @@ import { proposedFactoryPaint } from '@/core/portal/galleryFactoryPaint.ts';
 import { nextDescriptivePhotoId, proposedSeoSlug, uniqueSeoSlug } from '@/core/portal/gallerySeo.ts';
 import { wheelOverrideFor } from '@/core/portal/galleryWheelOverrides.ts';
 import { MAX_GALLERY_SLUG } from '@/core/portal/galleryTypes.ts';
+import {
+  DROPPED_STATIC_SLUGS,
+  relatedStaticGalleryIds,
+  staticSlugsRedirectingTo,
+} from '@/core/portal/galleryDedupe.ts';
 
 const AUTOSYNC_GALLERIES_URL = 'https://api.autosyncstudio.com/galleries';
 const AUTOSYNC_WHEELS_URL = 'https://api.autosyncstudio.com/wheels';
@@ -131,19 +136,8 @@ function wheelSize(wheel?: { Diameter?: number; Width?: number; Offset?: number 
 }
 
 function pickStaticSlug(year: string, pns: Set<string>, claimed: Set<string>): string | null {
-  if (!year || pns.size === 0) return null;
-  const unused = corvetteGalleryData.filter((item) => item.galleryId && item.year === year && !claimed.has(item.galleryId));
-  const hit = (item: (typeof unused)[number]) => {
-    const front = (item.partF || '').toUpperCase();
-    const rear = (item.wheelPartR || '').toUpperCase();
-    return { both: Boolean(front && pns.has(front) && rear && pns.has(rear)), either: Boolean((front && pns.has(front)) || (rear && pns.has(rear))) };
-  };
-  const both = unused.filter((item) => hit(item).both);
-  if (both.length === 1) return both[0].galleryId;
-  if (both.length > 1) return null;
-  const either = unused.filter((item) => hit(item).either);
-  if (either.length === 1) return either[0].galleryId;
-  return null;
+  const related = relatedStaticGalleryIds(corvetteGalleryData, year, pns, claimed);
+  return related.length === 1 ? related[0] : null;
 }
 
 async function fetchGalleryPage(opts: { page: number; updatedAfter?: string; imgUpdatedAfter?: string }): Promise<{
@@ -267,8 +261,10 @@ export async function importAutoSyncGallery(
   const pns = extractPns(images.join(' '));
   const year = vehicle.Year ? String(vehicle.Year) : '';
   const existingById = byAutosyncId.get(gallery.Id);
-  const matchedSlug = existingById?.slug || (year ? pickStaticSlug(year, pns, claimed) : null);
+  const relatedSlugs = year ? relatedStaticGalleryIds(corvetteGalleryData, year, pns, claimed) : [];
+  const matchedSlug = existingById?.slug || pickStaticSlug(year, pns, claimed);
   let slug = existingById?.slug || matchedSlug || '';
+  for (const related of relatedSlugs) claimed.add(related);
   if (matchedSlug) claimed.add(matchedSlug);
 
   const current = existingById || (slug ? await loadStoredGallery(slug) : null);
@@ -382,6 +378,13 @@ export async function importAutoSyncGallery(
     }
   }
 
+  const previous = new Set(
+    [...(draft.previousSlugs || []), ...relatedSlugs, ...staticSlugsRedirectingTo(slug)].filter(
+      (value) => value && value !== slug,
+    ),
+  );
+  draft.previousSlugs = [...previous];
+
   if (
     photosFresh &&
     current &&
@@ -389,7 +392,9 @@ export async function importAutoSyncGallery(
     current.title === draft.title &&
     current.description === draft.description &&
     current.front.finish === draft.front.finish &&
-    current.photos.every((photo, index) => photo.alt === draft.photos[index]?.alt)
+    current.photos.every((photo, index) => photo.alt === draft.photos[index]?.alt) &&
+    (current.previousSlugs || []).length === draft.previousSlugs.length &&
+    (current.previousSlugs || []).every((value) => previous.has(value))
   ) {
     return 'skipped';
   }
@@ -426,7 +431,11 @@ export async function runGallerySync(opts: { incremental?: boolean; maxGalleries
   const start = incremental ? 0 : state.cursor;
   const slice = e5.slice(start, start + max);
   const stored = await loadStoredGalleries();
-  const claimed = new Set(stored.filter((item) => !item.deleted).map((item) => item.slug));
+  const claimed = new Set<string>(DROPPED_STATIC_SLUGS);
+  for (const item of stored.filter((row) => !row.deleted)) {
+    claimed.add(item.slug);
+    for (const prev of item.previousSlugs || []) claimed.add(prev);
+  }
   const byAutosyncId = new Map(
     stored.filter((item) => item.autosyncId).map((item) => [item.autosyncId as number, item]),
   );

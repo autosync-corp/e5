@@ -17,8 +17,9 @@ import {
   type StoredGalleryPhoto,
 } from '@/core/portal/galleryTypes.ts';
 import { generationFromYear, youtubeIdFromInput } from '@/core/portal/galleryCopy.ts';
-import { proposedSeoSlug, uniqueSeoSlug } from '@/core/portal/gallerySeo.ts';
+import { proposedSeoSlug, publicSlugFor, uniqueSeoSlug } from '@/core/portal/gallerySeo.ts';
 import { applyWheelOverrideToStored } from '@/core/portal/galleryWheelOverrides.ts';
+import { isDroppedStaticSlug, uniqueByPublicSlug } from '@/core/portal/galleryDedupe.ts';
 import type { CorvetteGalleryItem } from '@/pages/gallery/constants/CorvetteGalleryData.ts';
 
 export type StoredGalleryRecord = CorvetteGalleryItem & {
@@ -248,26 +249,49 @@ export function mergeStoredCatalog<T extends CorvetteGalleryItem & { catalogSour
   fallback: T[],
   stored: StoredGallery[],
 ): Array<T | StoredGalleryRecord> {
-  const deleted = new Set(stored.filter((item) => item.deleted).map((item) => item.slug));
-  const bySlug = new Map(stored.filter((item) => !item.deleted).map((item) => [item.slug, storedToRecord(item)]));
-  const used = new Set<string>();
+  const deleted = new Set<string>();
+  for (const item of stored.filter((row) => row.deleted)) {
+    deleted.add(item.slug);
+    for (const prev of item.previousSlugs || []) deleted.add(prev);
+  }
+
+  const live = stored.filter((item) => !item.deleted);
+  const bySlug = new Map<string, StoredGalleryRecord>();
+  const byAutosync = new Map<number, StoredGalleryRecord>();
+  const usedStored = new Set<string>();
+
+  for (const item of live) {
+    const rec = storedToRecord(item);
+    bySlug.set(item.slug, rec);
+    const pub = publicSlugFor(item.slug);
+    if (pub && !bySlug.has(pub)) bySlug.set(pub, rec);
+    for (const prev of item.previousSlugs || []) {
+      if (!bySlug.has(prev)) bySlug.set(prev, rec);
+    }
+    if (item.autosyncId && !byAutosync.has(item.autosyncId)) {
+      byAutosync.set(item.autosyncId, rec);
+    }
+  }
+
   const out: Array<T | StoredGalleryRecord> = [];
   for (const item of fallback) {
     const id = item.galleryId;
     if (!id || deleted.has(id)) continue;
-    const owned = bySlug.get(id);
+    const owned =
+      bySlug.get(id) ||
+      (item.autosyncId ? byAutosync.get(item.autosyncId) : undefined);
     if (owned) {
       out.push(owned);
-      used.add(id);
-    } else {
+      if (owned.galleryId) usedStored.add(owned.galleryId);
+    } else if (!isDroppedStaticSlug(id)) {
       out.push(item);
     }
   }
-  for (const item of stored) {
-    if (item.deleted || used.has(item.slug)) continue;
+  for (const item of live) {
+    if (usedStored.has(item.slug)) continue;
     out.push(storedToRecord(item));
   }
-  return out;
+  return uniqueByPublicSlug(out);
 }
 
 export function applyClientEdits(
