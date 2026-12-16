@@ -79,6 +79,10 @@ for (const slug of REQUIRED_STATIC_SLUGS) {
 
 assert('2017-c7-stingray redirects to white C7 import', redirects['2017-c7-stingray'] === WHITE_C7);
 assert('c7-white redirects to white C7 import', redirects['c7-white'] === WHITE_C7);
+assert(
+  'c6-grand-sport redirect unchanged',
+  redirects['c6-grand-sport'] === '2015-torch-red-c7-stingray-e5-sebring-gloss-black-wheels',
+);
 assert('Sebring previous SEO slug redirects to import copy', redirects['2025-black-c8-z06-e5-wheels'] === SEBRING_2P);
 assert(
   'downtown sebring redirects to Sebring 2P import',
@@ -202,6 +206,23 @@ try {
   assert('2017-c7-stingray is not listed', !hrefs.includes('/gallery/2017-c7-stingray'));
   assert('Sebring 2P import copy is listed once', hrefs.filter((href) => href === `/gallery/${SEBRING_2P}`).length <= 1);
   assert('white C7 import copy is listed once', hrefs.filter((href) => href === `/gallery/${WHITE_C7}`).length <= 1);
+  assert('C6 section heading is present', listingHtml.includes('C6 2005-2013'));
+  const C6_LIVE_SLUGS = [
+    '2006-c6-stingray',
+    '2007-c6-base-black',
+    '2012-torch-red-c6-base-e5-daytona-titanium-brushed-wheels',
+    '2012-torch-red-c6-base-e5-daytona-titanium-brushed-wheels-2',
+    'c6-2012-grand-sport',
+  ];
+  const headingAt = listingHtml.indexOf('C6 2005-2013');
+  for (const slug of C6_LIVE_SLUGS) {
+    const href = `/gallery/${slug}`;
+    const matches = hrefs.filter((item) => item === href);
+    assert(`C6 ${slug} listed once`, matches.length === 1);
+    assert(`C6 ${slug} is after the C6 heading`, listingHtml.indexOf(`href="${href}"`) > headingAt);
+  }
+  assert('C6 partition is on the vehicles page', read('src/pages/gallery/vehicles/index.astro').includes('partitionC6GalleryItems'));
+  assert('C6 partition is not on generations C6 pages', !read('src/pages/generations/c6/index.astro').includes('partitionC6GalleryItems'));
 
   const sitemapRes = await fetch(`${BASE}/sitemap-galleries.xml`);
   const sitemapXml = await sitemapRes.text();
