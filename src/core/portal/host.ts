@@ -31,6 +31,11 @@ export function isProductionSiteHost(request: Request): boolean {
   return host === WWW_HOST || host === 'e5wheels.com';
 }
 
+/** Preview, assignment, and any other host whose name contains "vercel". */
+export function isVercelHost(request: Request): boolean {
+  return requestHost(request).includes('vercel');
+}
+
 /** Public href for a portal path (`/`, `/logout`, `/slides`). Portal `/` is `/login`. */
 export function portalHref(request: Request, path: string): string {
   const normalized = path === '/' ? '/' : path.startsWith('/') ? path : `/${path}`;

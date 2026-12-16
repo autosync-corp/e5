@@ -8,6 +8,7 @@ import {
   isPortalPagePath,
   isProductionSiteHost,
   isStaticAssetPath,
+  isVercelHost,
 } from './core/portal/host.ts';
 import { canonicalGalleryImagePath, isGalleryImagePath } from './core/portal/gallerySeo.ts';
 import { galleryRedirectTarget } from './core/portal/galleryDedupe.ts';
@@ -125,6 +126,16 @@ function portalRobots() {
   });
 }
 
+function vercelRobots() {
+  return new Response('User-agent: *\nDisallow: /\n', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { url, redirect, rewrite, request, locals } = context;
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
@@ -157,6 +168,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
 
     return portalHeaders(redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 302));
+  }
+
+  if (isVercelHost(request) && pathname === '/robots.txt') {
+    return vercelRobots();
   }
 
   if (isProductionSiteHost(request) && isPortalPath(pathname)) {
@@ -245,6 +260,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isPortalPath(pathname) || isPortalHost(request)) {
     portalHeaders(response);
   } else if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    noindex(response);
+  } else if (isVercelHost(request)) {
     noindex(response);
   }
   if (response.headers.has('set-cookie')) {

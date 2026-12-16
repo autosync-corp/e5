@@ -56,6 +56,11 @@
       "dest": "/portal/robots.txt"
     },
     {
+      "src": "^/robots\\.txt$",
+      "has": [{ "type": "host", "value": "(?<h>.*\\.vercel\\.app)" }],
+      "dest": "/robots-vercel.txt"
+    },
+    {
       "src": "^/api/portal/(.*)$",
       "has": [{ "type": "host", "value": "portal.e5wheels.com" }],
       "dest": "/portal/api/$1"
@@ -66,6 +71,11 @@
       "source": "/robots.txt",
       "has": [{ "type": "host", "value": "portal.e5wheels.com" }],
       "destination": "/portal/robots.txt"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [{ "type": "host", "value": "(?<h>.*\\.vercel\\.app)" }],
+      "destination": "/robots-vercel.txt"
     },
     {
       "source": "/login",
@@ -226,6 +236,13 @@
       "has": [{ "type": "host", "value": "portal.e5wheels.com" }],
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "(?<h>.*\\.vercel\\.app)" }],
+      "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
     }
