@@ -10,6 +10,7 @@ import {
   isStaticAssetPath,
 } from './core/portal/host.ts';
 import { canonicalGalleryImagePath, isGalleryImagePath } from './core/portal/gallerySeo.ts';
+import { galleryRedirectTarget } from './core/portal/galleryDedupe.ts';
 
 const GONE = new Set([
   '/wp-admin',
@@ -183,6 +184,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const staticTarget = PATH_REDIRECTS[pathname];
   if (staticTarget) {
     return redirect(staticTarget, 301);
+  }
+
+  if (pathname.startsWith('/gallery/')) {
+    const slug = pathname.replace(/^\/gallery\/|\/$/g, '');
+    if (slug && !slug.includes('/') && !/\.(webp|jpe?g|png)$/i.test(slug)) {
+      const dest = galleryRedirectTarget(slug);
+      if (dest) return redirect(`/gallery/${dest}`, 301);
+    }
   }
 
   if (pathname === '/' && url.searchParams.has('s')) {

@@ -1,6 +1,7 @@
 import type { CorvetteGalleryItem, GalleryMediaItem } from '@/pages/gallery/constants/CorvetteGalleryData.ts';
 import type { StoredGallery, StoredGalleryPhoto } from '@/core/portal/galleryTypes.ts';
 import renameMapJson from '@/data/gallery-seo-rename-map.json';
+import galleryStaticRedirects from '@/data/gallery-static-redirects.json';
 import { suggestPhotoAlt } from '@/core/portal/galleryCopy.ts';
 
 export const GALLERY_IMAGE_EXT_RE = /\.(webp|jpe?g|png)$/i;
@@ -26,6 +27,10 @@ export const RESERVED_GALLERY_SLUGS = new Set([
   'c8-2023-daytona-black-stingray',
   'c8-2023-sebring-black-stingray',
 ]);
+
+for (const slug of Object.keys(galleryStaticRedirects)) {
+  RESERVED_GALLERY_SLUGS.add(slug);
+}
 
 export type GallerySeoSlugRow = {
   old: string;
@@ -71,7 +76,7 @@ function maps() {
       }
     }
     for (const row of map.photos || []) {
-      if (row.oldPath) photoOldToNew.set(normalizePath(row.oldPath), row);
+      for (const key of photoLookupKeys(row)) photoOldToNew.set(key, row);
       if (row.newPath) photoNewToOld.set(normalizePath(row.newPath), row);
     }
     mapsReady = true;
@@ -81,6 +86,26 @@ function maps() {
 
 export function getGallerySeoRenameMap(): GallerySeoRenameMap {
   return map;
+}
+
+function isBareFilename(path: string): boolean {
+  const normalized = normalizePath(path);
+  return Boolean(normalized) && !normalized.includes('/');
+}
+
+export function photoLookupKeys(row: GallerySeoPhotoRow): string[] {
+  const oldPath = normalizePath(row.oldPath || '');
+  if (!oldPath) return [];
+  const file = oldPath.split('/').pop() || oldPath;
+  const slug = row.oldSlug || '';
+  const keys: string[] = [];
+  // Bare filenames like "0.webp" collide across galleries — never index them.
+  if (!isBareFilename(oldPath)) keys.push(oldPath);
+  if (slug && file) {
+    keys.push(`/assets/images/gallery/corvette/${slug}/${file}`);
+    keys.push(`/gallery-media/${slug}/${file}`);
+  }
+  return [...new Set(keys)];
 }
 
 export function normalizePath(path: string): string {
@@ -260,7 +285,7 @@ export function projectGalleryForPublic<T extends CorvetteGalleryItem>(item: T):
   const media = (item.media && item.media.length > 0
     ? item.media
     : (item.images || []).map((file) => ({ type: 'image' as const, url: file }))
-  ).map((entry, index) => projectMediaEntry(entry, newId, index, item.vehicleTitle || ''));
+  ).map((entry, index) => projectMediaEntry(entry, oldId, newId, index, item.vehicleTitle || ''));
   return {
     ...item,
     galleryId: newId || oldId,
@@ -271,6 +296,7 @@ export function projectGalleryForPublic<T extends CorvetteGalleryItem>(item: T):
 
 function projectMediaEntry(
   entry: GalleryMediaItem,
+  oldSlug: string,
   newSlug: string,
   index: number,
   title: string,
@@ -278,7 +304,19 @@ function projectMediaEntry(
   if (entry.type === 'video') return entry;
   const url = entry.url || '';
   const path = normalizePath(url);
-  const mapped = mappedPhotoForOldPath(path) || mappedPhotoForNewPath(path);
+  const file = path.split('/').pop() || path;
+  const candidates: string[] = [];
+  if (path.includes('/')) candidates.push(path);
+  if (oldSlug && file) {
+    candidates.push(`/assets/images/gallery/corvette/${oldSlug}/${file}`);
+    candidates.push(`/gallery-media/${oldSlug}/${file}`);
+  }
+  if (!candidates.includes(path)) candidates.push(path);
+  let mapped: GallerySeoPhotoRow | undefined;
+  for (const candidate of candidates) {
+    mapped = mappedPhotoForOldPath(candidate) || mappedPhotoForNewPath(candidate);
+    if (mapped) break;
+  }
   const ext = extFromUrl(url || mapped?.newPath || 'x.webp');
   const nextPath = mapped?.newPath || publicGalleryPhotoPath(newSlug, index + 1, ext);
   const alt = (entry.alt || mapped?.alt || seoPhotoAlt(title, index + 1)).slice(0, 180);

@@ -10,6 +10,12 @@ import { loadStoredGalleries, mergeStoredCatalog } from '@/core/portal/gallerySt
 import { suggestGalleryTitle } from '@/core/portal/galleryCopy.ts';
 import { internalSlugFor, projectGalleryForPublic, publicSlugFor } from '@/core/portal/gallerySeo.ts';
 import { applyWheelOverrideToRecord } from '@/core/portal/galleryWheelOverrides.ts';
+import {
+  galleryRedirectTarget,
+  isDroppedStaticSlug,
+  relatedStaticGalleryIds,
+  uniqueByPublicSlug,
+} from '@/core/portal/galleryDedupe.ts';
 
 export const GALLERIES_REDIS_KEY = 'e5:portal:galleries';
 export const GALLERIES_DOC_VERSION = 1;
@@ -188,7 +194,7 @@ function galleryPns(gallery: AutoSyncGallery): Set<string> {
 
 function staticUnused(year: string, claimed: Set<string>): CorvetteGalleryItem[] {
   return corvetteGalleryData.filter((item) => {
-    if (!item.galleryId || claimed.has(item.galleryId)) return false;
+    if (!item.galleryId || claimed.has(item.galleryId) || isDroppedStaticSlug(item.galleryId)) return false;
     return item.year === year;
   });
 }
@@ -337,27 +343,26 @@ function mergeCatalog(apiGalleries: AutoSyncGallery[], imgBase: string): Gallery
     const vehicle = gallery.Vehicle || {};
     const year = vehicle.Year ? String(vehicle.Year) : '';
     const pns = galleryPns(gallery);
+    const relatedIds = year ? relatedStaticGalleryIds(corvetteGalleryData, year, pns, claimed) : [];
     const matched = year ? pickUniqueStatic(year, pns, claimed) : null;
-    if (matched?.galleryId) claimed.add(matched.galleryId);
-    // Ambiguous PN matches stay on their static URLs; skip a duplicate AutoSync slug.
-    if (!matched && year && pns.size > 0) {
-      const unused = staticUnused(year, claimed);
-      const ambiguous = unused.filter((item) => pnHit(item, pns).either).length > 1;
-      if (ambiguous) continue;
-    }
+    for (const id of relatedIds) claimed.add(id);
     const mapped = mapAutoSyncGallery(gallery, imgBase, matched);
     if (mapped?.galleryId) fromApi.push(mapped);
   }
 
   const unmatchedStatic = corvetteGalleryData
-    .filter((item) => item.galleryId && !claimed.has(item.galleryId))
+    .filter((item) => item.galleryId && !claimed.has(item.galleryId) && !isDroppedStaticSlug(item.galleryId))
     .map(cloneStatic);
 
-  return [...fromApi, ...unmatchedStatic];
+  return uniqueByPublicSlug([...fromApi, ...unmatchedStatic]);
 }
 
 function staticCatalog(): GalleryRecord[] {
-  return corvetteGalleryData.filter((item) => item.galleryId).map(cloneStatic);
+  return uniqueByPublicSlug(
+    corvetteGalleryData
+      .filter((item) => item.galleryId && !isDroppedStaticSlug(item.galleryId))
+      .map(cloneStatic),
+  );
 }
 
 async function loadLegacyCatalog(): Promise<GalleryRecord[]> {
@@ -499,9 +504,9 @@ function toPortalRow(item: GalleryRecord & { hidden: boolean }): PortalGalleryRo
 export async function loadPublicGalleries(): Promise<CorvetteGalleryItem[]> {
   const catalog = await loadGalleryCatalog();
   const overlay = await loadOverlay();
-  return applyOverlay(catalog, overlay)
-    .filter((item) => !item.hidden)
-    .map((item) => projectGalleryForPublic(item));
+  return uniqueByPublicSlug(applyOverlay(catalog, overlay).filter((item) => !item.hidden)).map((item) =>
+    projectGalleryForPublic(item),
+  );
 }
 
 function matchGallerySlug(item: GalleryRecord, slug: string): boolean {
@@ -516,6 +521,7 @@ function matchGallerySlug(item: GalleryRecord, slug: string): boolean {
 
 export async function loadGalleryBySlug(slug: string): Promise<CorvetteGalleryItem | null> {
   if (!slug) return null;
+  if (galleryRedirectTarget(slug)) return null;
   const catalog = await loadGalleryCatalog();
   const overlay = await loadOverlay();
   const ordered = applyOverlay(catalog, overlay);

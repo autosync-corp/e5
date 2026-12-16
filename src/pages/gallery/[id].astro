@@ -12,9 +12,14 @@ import WheelGalleryImages from "@/pages/gallery/components/_WheelGalleryImages.v
 import {GALLERY_DETAIL_ROUTE, GALLERY_VEHICLES_ROUTE, WHEELS_ROUTE} from "@/core/constants/Routes.ts";
 import { SITE_URL } from '@/core/constants/Site.ts';
 import { loadGalleryBySlug, loadPublicGalleries, toGalleryListing } from '@/core/portal/galleries.ts';
+import { galleryRedirectTarget } from '@/core/portal/galleryDedupe.ts';
 import { absoluteUrl, galleryCoverUrl, galleryMediaItems } from '@/pages/gallery/utils/galleryMedia.ts';
 
 const slug = Astro.params.id || '';
+const redirectTo = galleryRedirectTarget(slug);
+if (redirectTo) {
+  return Astro.redirect(`/gallery/${redirectTo}`, 301);
+}
 const vehicleData = await loadGalleryBySlug(slug);
 if (!vehicleData || !vehicleData.galleryId) {
   return new Response('Not found', { status: 404 });

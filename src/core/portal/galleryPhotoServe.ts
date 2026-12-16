@@ -56,15 +56,22 @@ export async function resolveGalleryPhotoSource(slug: string, file: string): Pro
     const oldFile = mapped?.oldPath.split('/').pop() || '';
     const oldStem = oldFile.replace(GALLERY_IMAGE_EXT_RE, '');
     const index = photoIndexFromFile(publicSlugFor(stored.slug), file) ?? photoIndexFromFile(stored.slug, file);
+    const slugOwned = (path: string, name: string) =>
+      Boolean(name) &&
+      (path.endsWith(`/${slug}/${name}`) ||
+        path.endsWith(`/${stored.slug}/${name}`) ||
+        path.endsWith(`/${internal}/${name}`) ||
+        path.endsWith(`/corvette/${stored.slug}/${name}`) ||
+        path.endsWith(`/corvette/${internal}/${name}`));
     const photo =
       stored.photos.find(
         (entry) =>
           (mapped?.oldPath && entry.publicPath === mapped.oldPath) ||
           (mapped?.newPath && entry.publicPath === mapped.newPath) ||
-          entry.publicPath.endsWith(`/${file}`) ||
+          slugOwned(entry.publicPath, file) ||
           entry.id === stem ||
           (oldStem && entry.id === oldStem) ||
-          (oldFile && entry.publicPath.endsWith(`/${oldFile}`)),
+          slugOwned(entry.publicPath, oldFile),
       ) || (index != null ? stored.photos[index] : undefined);
     if (photo?.blobUrl) return { url: photo.blobUrl, alt: mapped?.alt || photo.alt };
   }
