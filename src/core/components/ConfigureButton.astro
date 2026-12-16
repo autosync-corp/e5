@@ -1,0 +1,21 @@
+---
+interface Props {
+  slug: string;
+  variant?: 'listing' | 'detail' | 'cta';
+}
+
+const { slug, variant = 'listing' } = Astro.props;
+---
+
+<span class="configure-slot" data-configure-slug={slug} data-configure-variant={variant}></span>
+
+<script>
+  import { hydrateConfigureButtons } from '@/core/configure/hydrate';
+  hydrateConfigureButtons();
+</script>
+
+<style>
+  .configure-slot {
+    display: contents;
+  }
+</style>
