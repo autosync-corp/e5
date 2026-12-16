@@ -5,6 +5,7 @@ import GalleryVehiclesGrid from '@/pages/gallery/components/_GalleryVehiclesGrid
 import MainLayout from '@/layouts/MainLayout.astro';
 import { WHEELS_COMING_SOON } from '@/pages/gallery/constants/CorvetteGalleryData.ts';
 import { sortGalleryItems } from '@/pages/gallery/utils/sortGallery.ts';
+import { C6_SECTION_ANCHOR, C6_SECTION_LABEL, partitionC6GalleryItems } from '@/pages/gallery/utils/c6Gallery.ts';
 import { GALLERY_DETAIL_ROUTE } from '@/core/constants/Routes.ts';
 import { SITE_URL } from '@/core/constants/Site.ts';
 import { loadPublicGalleries, toGalleryListing } from '@/core/portal/galleries.ts';
@@ -45,19 +46,22 @@ if (trim) {
 }
 listing = sortGalleryItems(listing);
 
-const crawlableVehicles = listing
-  .filter((item) => item.galleryId)
-  .map((item) => {
-    const row = toGalleryListing(item);
-    return {
-      id: item.galleryId as string,
-      image: row?.image || '',
-      title: item.vehicleTitle || item.trim || 'Corvette',
-      style: item.wheelStyle || WHEELS_COMING_SOON,
-      finish: item.wheelFinish || '',
-      link: `${GALLERY_DETAIL_ROUTE}/${item.galleryId}`,
-    };
-  });
+const toCrawlableCard = (item: (typeof listing)[number]) => {
+  const row = toGalleryListing(item);
+  return {
+    id: item.galleryId as string,
+    image: row?.image || '',
+    title: item.vehicleTitle || item.trim || 'Corvette',
+    style: item.wheelStyle || WHEELS_COMING_SOON,
+    finish: item.wheelFinish || '',
+    link: `${GALLERY_DETAIL_ROUTE}/${item.galleryId}`,
+  };
+};
+
+const withIds = listing.filter((item) => item.galleryId);
+const { main: mainListing, c6: c6Listing } = partitionC6GalleryItems(withIds);
+const crawlableVehicles = mainListing.map(toCrawlableCard);
+const crawlableC6Vehicles = c6Listing.map(toCrawlableCard);
 
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
 ---
@@ -81,29 +85,59 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
         </div>
       </section>
 
-      <section class="container-e5 pt-8 pb-16">
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {crawlableVehicles.map((vehicle) => (
-            <a href={vehicle.link} class="flex flex-col hover:opacity-90 transition-opacity">
-              <img
-                src={vehicle.image}
-                alt={vehicle.title}
-                class="w-full h-[330px] object-cover bg-gray-50"
-                width="400"
-                height="330"
-                loading="lazy"
-              />
-              <div class="bg-gray-100 px-4 py-3 text-center uppercase tracking-[1.5px] text-14">
-                <p class="text-black/30">{vehicle.style}</p>
-                <p class="font-franklin-medium text-lg text-black">{vehicle.title}</p>
-                {vehicle.finish && (
-                  <div class="text-black tracking-[0.8px]">{vehicle.style} {vehicle.finish}</div>
-                )}
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
+      {crawlableVehicles.length > 0 && (
+        <section class="container-e5 pt-8 pb-8">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {crawlableVehicles.map((vehicle) => (
+              <a href={vehicle.link} class="flex flex-col hover:opacity-90 transition-opacity">
+                <img
+                  src={vehicle.image}
+                  alt={vehicle.title}
+                  class="w-full h-[330px] object-cover bg-gray-50"
+                  width="400"
+                  height="330"
+                  loading="lazy"
+                />
+                <div class="bg-gray-100 px-4 py-3 text-center uppercase tracking-[1.5px] text-14">
+                  <p class="text-black/30">{vehicle.style}</p>
+                  <p class="font-franklin-medium text-lg text-black">{vehicle.title}</p>
+                  {vehicle.finish && (
+                    <div class="text-black tracking-[0.8px]">{vehicle.style} {vehicle.finish}</div>
+                  )}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      {crawlableC6Vehicles.length > 0 && (
+        <section id={C6_SECTION_ANCHOR} class="container-e5 pt-8 pb-16">
+          <h2 class="text-2xl md:text-3xl lg:text-4xl font-franklin-heavy text-black mb-6">
+            {C6_SECTION_LABEL}
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {crawlableC6Vehicles.map((vehicle) => (
+              <a href={vehicle.link} class="flex flex-col hover:opacity-90 transition-opacity">
+                <img
+                  src={vehicle.image}
+                  alt={vehicle.title}
+                  class="w-full h-[330px] object-cover bg-gray-50"
+                  width="400"
+                  height="330"
+                  loading="lazy"
+                />
+                <div class="bg-gray-100 px-4 py-3 text-center uppercase tracking-[1.5px] text-14">
+                  <p class="text-black/30">{vehicle.style}</p>
+                  <p class="font-franklin-medium text-lg text-black">{vehicle.title}</p>
+                  {vehicle.finish && (
+                    <div class="text-black tracking-[0.8px]">{vehicle.style} {vehicle.finish}</div>
+                  )}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
     <GalleryVehiclesGrid client:only="vue" items={listings} />
   </div>

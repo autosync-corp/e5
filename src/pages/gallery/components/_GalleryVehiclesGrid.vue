@@ -8,6 +8,7 @@ import { ref, computed, onMounted } from "vue";
 import { GALLERY_DETAIL_ROUTE } from "@/core/constants/Routes.ts";
 import { useWheelApi } from "@/core/composables/useWheelApi";
 import { sortGalleryItems } from "@/pages/gallery/utils/sortGallery.ts";
+import { C6_SECTION_ANCHOR, C6_SECTION_LABEL, partitionC6GalleryItems } from "@/pages/gallery/utils/c6Gallery.ts";
 import type { GalleryListing } from "@/pages/gallery/constants/CorvetteGalleryData.ts";
 
 const props = defineProps<{ items: GalleryListing[] }>();
@@ -21,7 +22,9 @@ const filters = ref<{ model: string; trim: string; year: string }>({
 
 // Read URL parameters and set initial filters
 onMounted(() => {
-  document.getElementById('gallery-ssr')?.setAttribute('hidden', '');
+  const ssr = document.getElementById('gallery-ssr');
+  ssr?.setAttribute('hidden', '');
+  ssr?.querySelector(`#${C6_SECTION_ANCHOR}`)?.removeAttribute('id');
 
   const urlParams = new URLSearchParams(window.location.search);
   const generation = urlParams.get('generation');
@@ -39,6 +42,10 @@ onMounted(() => {
   }
 
   resolvePendingWheels();
+
+  if (window.location.hash === `#${C6_SECTION_ANCHOR}`) {
+    document.getElementById(C6_SECTION_ANCHOR)?.scrollIntoView();
+  }
 });
 
 /*
@@ -123,8 +130,7 @@ const mapVehicleData = (item: GalleryListing, index: number) => {
   };
 };
 
-// Filtered vehicles based on selected filters
-const filteredVehicles = computed(() => {
+const filteredItems = computed(() => {
   let filtered = props.items;
 
   if (filters.value.model) {
@@ -139,10 +145,19 @@ const filteredVehicles = computed(() => {
     filtered = filtered.filter(item => item.year === filters.value.year);
   }
 
-  filtered = sortGalleryItems(filtered);
-
-  return filtered.map(mapVehicleData);
+  return sortGalleryItems(filtered);
 });
+
+const partitionedVehicles = computed(() => {
+  const { main, c6 } = partitionC6GalleryItems(filteredItems.value);
+  return {
+    main: main.map(mapVehicleData),
+    c6: c6.map(mapVehicleData),
+  };
+});
+
+const mainVehicles = computed(() => partitionedVehicles.value.main);
+const c6Vehicles = computed(() => partitionedVehicles.value.c6);
 </script>
 <template>
   <!-- Gallery Header -->
@@ -167,10 +182,10 @@ const filteredVehicles = computed(() => {
   <GalleryPageStyleSelector :detailedView="detailedGallery" @detailed-view="detailedGallery = $event" />
 
   <!-- Gallery Grid -->
-  <section class="container-e5 pt-8 pb-16">
+  <section v-if="mainVehicles.length" class="container-e5 pt-8 pb-8">
     <div v-if="detailedGallery" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
       <VehicleDetailedCard
-          v-for="vehicle in filteredVehicles"
+          v-for="vehicle in mainVehicles"
           :key="vehicle.id"
           :vehicle-id="vehicle.vehicleId"
           :image="vehicle.image"
@@ -186,7 +201,42 @@ const filteredVehicles = computed(() => {
     </div>
     <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
       <VehicleCard
-          v-for="vehicle in filteredVehicles"
+          v-for="vehicle in mainVehicles"
+          :key="vehicle.id"
+          class="cursor-pointer"
+          :image="vehicle.image"
+          :year="vehicle.year"
+          :title="vehicle.title"
+          :style="vehicle.style"
+          :finish="vehicle.finish"
+          :link="vehicle.link"
+      />
+    </div>
+  </section>
+
+  <section v-if="c6Vehicles.length" :id="C6_SECTION_ANCHOR" class="container-e5 pt-8 pb-16">
+    <h2 class="text-2xl md:text-3xl lg:text-4xl font-franklin-heavy text-black mb-6">
+      {{ C6_SECTION_LABEL }}
+    </h2>
+    <div v-if="detailedGallery" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <VehicleDetailedCard
+          v-for="vehicle in c6Vehicles"
+          :key="vehicle.id"
+          :vehicle-id="vehicle.vehicleId"
+          :image="vehicle.image"
+          :logo="vehicle.logo"
+          :style="vehicle.style"
+          :year="vehicle.year"
+          :title="vehicle.title"
+          :finish="vehicle.finish"
+          :tires="vehicle.tires"
+          :sizing="vehicle.sizing"
+          :link="vehicle.link"
+      />
+    </div>
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <VehicleCard
+          v-for="vehicle in c6Vehicles"
           :key="vehicle.id"
           class="cursor-pointer"
           :image="vehicle.image"
