@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-01T08:58:56-08:00",
+  "generated_at": "2027-01-01T08:59:49-08:00",
   "client": {
     "id": "e5wheels",
     "name": "E5 Wheels"
   },
-  "latest_date": "2026-12-01",
-  "path": "runs/2026-12-01",
-  "summary": "runs/2026-12-01/summary.json",
+  "latest_date": "2027-01-01",
+  "path": "runs/2027-01-01",
+  "summary": "runs/2027-01-01/summary.json",
   "urls": [
     "https://www.e5wheels.com/"
   ],
