@@ -44,7 +44,7 @@ assert('caveats stay in client language', page.includes('clientCaveats') && help
 assert('docs describe monthly refresh', docs.includes('Section 6') && docs.includes('src/data/performance/') && docs.includes('Monthly refresh') && docs.includes('runs/<YYYY-MM-DD>'));
 assert('coming soon still on galleries', soon.includes('Coming soon') && section1.includes('/portal/galleries'));
 assert('shell still noindex', layout.includes('noindex, nofollow'));
-assert('compare snapshot is v2 homepage', compare.schema_version === 2 && compare.baseline_date === '2026-11-01' && compare.latest_date === '2026-12-01' && compare.latest_date === latest.latest_date && compare.urls.includes('https://www.e5wheels.com/'));
+assert('compare snapshot is v2 homepage', compare.schema_version === 2 && compare.baseline_date === '2026-11-01' && compare.latest_date === '2027-01-01' && compare.latest_date === latest.latest_date && compare.urls.includes('https://www.e5wheels.com/'));
 assert('history has more than one run', history.months.length >= 2);
 
 const password = 'portal-test-pass';
@@ -119,7 +119,7 @@ try {
     res.status === 200 &&
       html.includes('Site Performance') &&
       html.includes('November 1, 2026') &&
-      html.includes('December 1, 2026') &&
+      html.includes('January 1, 2027') &&
       html.includes('https://www.e5wheels.com/') &&
       html.includes('Performance score') &&
       html.includes('Largest content (LCP)') &&
@@ -128,7 +128,13 @@ try {
       html.includes('Better') &&
       html.includes('Same'),
   );
-  assert('lab caveats in client language', html.includes('lab test results, not real-visitor data') && html.includes('varied from 56 to 79'));
+  assert(
+    'lab caveats in client language',
+    html.includes('lab test results, not real-visitor data') &&
+      html.includes('varied from 56 to 79') &&
+      html.includes('testing tool version changed') &&
+      html.includes('usual web testing service was unavailable'),
+  );
   assert('no lab jargon on the page copy', !html.includes('Lighthouse') && !html.includes('CRUX') && !html.includes('PageSpeed') && !html.includes('Upstash') && !html.includes('Redis'));
   assert('score cards are in the page', html.includes('Mobile score card') && html.includes('Desktop score card') && html.includes('Baseline vs latest'));
   assert('history lists earlier tests', html.includes('Earlier tests') && html.includes('October 27, 2026'));

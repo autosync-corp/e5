@@ -145,6 +145,10 @@ export function clientCaveats(raw: string[]): string[] {
       out.push('The testing tool version changed between these runs, so scores are not a perfect match.');
       continue;
     }
+    if (/PageSpeed|HTTP 429/i.test(item)) {
+      out.push('The usual web testing service was unavailable this run, so these numbers come from a local lab test.');
+      continue;
+    }
     const cleaned = item.replace(/\s*\([^)]*API_KEY[^)]*\)/g, '').replace(/CRUX_API_KEY/g, '').trim();
     if (cleaned) out.push(cleaned);
   }

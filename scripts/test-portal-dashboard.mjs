@@ -61,7 +61,7 @@ assert('gauges are inline svg', page.includes('<svg') && page.includes('speedo')
 assert('existing Franklin Gothic only', page.includes('Franklin Gothic') && !/font-family:\s*'[^']+'/i.test(page.replace(/Franklin Gothic (?:Heavy|Demi|Book|Medium)/g, '')) && layout.includes("font-family: 'Franklin Gothic Book'") && fonts.includes('Franklin Gothic Heavy'));
 assert('not-connected sales copy exists', page.includes('Not connected') && !page.includes('GoHighLevel') && !page.includes('GHL'));
 assert('price editing still forbidden', page.includes('not editable'));
-assert('compare snapshot still Dec 1 vs Nov 1', compare.baseline_date === '2026-11-01' && compare.latest_date === '2026-12-01');
+assert('compare snapshot still Jan 1 vs Nov 1', compare.baseline_date === '2026-11-01' && compare.latest_date === '2027-01-01');
 
 const password = 'portal-test-pass';
 const N = 16384;
@@ -159,10 +159,10 @@ try {
   const sevenHtml = await seven.text();
   assert('7-day period is selectable', seven.status === 200 && sevenHtml.includes('data-cv-days="7"') && sevenHtml.includes('Collecting data since'));
   assert('seed slides counts are real', html.includes('Homepage Slides') && html.includes('Active') && html.includes('data-slides-visible="4"') && html.includes('data-slides-hidden="0"'));
-  assert('performance gauges show Dec 1 vs Nov 1', html.includes('December 1, 2026') && html.includes('November 1, 2026') && html.includes('>97<') && html.includes('>100<') && html.includes('LCP mobile') && html.includes('CLS mobile'));
+  assert('performance gauges show Jan 1 vs Nov 1', html.includes('January 1, 2027') && html.includes('November 1, 2026') && html.includes('>98<') && html.includes('>100<') && html.includes('LCP mobile') && html.includes('CLS mobile'));
   assert('sales is not connected without GHL env', html.includes('data-sales-status="not-connected"') && html.includes('Not connected') && !html.includes('GoHighLevel') && !html.includes('GHL'));
   assert('uses site type', html.includes('Franklin Gothic'));
-  assert('accessible gauge text', html.includes('Mobile score 97 out of 100') && html.includes('Desktop score 100 out of 100'));
+  assert('accessible gauge text', html.includes('Mobile score 98 out of 100') && html.includes('Desktop score 100 out of 100'));
   assert('no-store on dashboard', (res.headers.get('cache-control') || '').includes('no-store') || html.includes('noindex'));
 } finally {
   child.kill('SIGTERM');
